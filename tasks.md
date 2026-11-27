@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 项目 | 南京工业职业技术大学产业数据库与人才需求预测系统 |
+| 项目 | 产业数据库与人才需求预测系统 |
 | 版本 | v0.3（2026-11-27，微服务化 + 轻量化） |
 | 状态 | 待执行（B1 已裁决：按实现拆全量） |
 | 输入 | `spec.md` v0.3、`plan.md` v0.3、`db-design.md` v0.3、`constitution.md`、`AGENTS.md`、`docs/api-contract.md`、`docs/prompts/ai-business-prompts.md` |
