@@ -1,0 +1,40 @@
+{
+  "feature": "001-data-ingestion",
+  "currentStep": "plan",
+  "currentTask": null,
+  "progress": null,
+  "next": "tasks",
+  "auto": false,
+  "updated": "2026-11-27",
+  "approach": "在模块化单体的 ingest 包内实现「来源授权 → 批次导入 → 校验清洗去重 → 确认入库 → 版本留存」垂直切片：批次为事务原子单位，准入策略单点实现，去重键显式化，错误逐行落 quality_issue；首版只做模板文件与接口两条导入通道。",
+  "step_summaries": {
+    "plan": {
+      "approach_summary": "模块化单体 ingest 切片：Controller → IngestApplicationService → SourceAuthorizationPolicy/ImportValidationService → MyBatis；批次事务原子、确认入库单事务、record_version 只追加。",
+      "files_planned": 39,
+      "risks": [
+        "TBD-01 来源授权边界未决，准入口径可能需调整（已收敛到 SourceAuthorizationPolicy 单点）",
+        "XLSX 大批量解析可能 OOM（流式读取 + 单批上限 + 拒绝超限）",
+        "去重键误判导致错误合并（只追加版本 + 支持按批次回退）",
+        "确认入库事务过大导致锁等待（分批提交 + 限流）",
+        "前后端错误码不一致（集中定义 + 前端按码映射）"
+      ],
+      "principles_concerns": 0,
+      "domain_concerns": 0,
+      "significance_score": 3
+    }
+  },
+  "transitions": [
+    {
+      "at": "2026-11-27T15:25:10+08:00",
+      "step": "plan",
+      "from": "loading",
+      "to": "writing-plan"
+    },
+    {
+      "at": "2026-11-27T15:26:40+08:00",
+      "step": "plan",
+      "from": "writing-plan",
+      "to": "done"
+    }
+  ]
+}
