@@ -261,14 +261,14 @@
   - **完成判据**：统计 SQL 只读 `stat_eligible=1` 的 `job_skill`
   - **来源**：`spec.md#AC-12`、`db-design.md#INDEX-14`
 
-- [ ] **T033** `[AC-13]` `[AC-16]` `[AC-15]` `[Phase 3]` `[Size: M]` 编写预测快照、发布、复算与预警生成的集成测试。
+- [x] **T033** `[AC-13]` `[AC-16]` `[AC-15]` `[Phase 3]` `[Size: M]` 编写预测快照、发布、复算与预警生成的集成测试。
   - **文件**：`backend/ai-service/src/test/java/cn/njuit/ai/forecast/ForecastPublishTest.java`
   - **依赖**：T017, T019, T023
   - **验证**：断言发布绑定模型版本与输入快照、复算差异在区间内、预警含四要素
   - **完成判据**：AC-13/16/15 均有断言；样本不足路径拒绝发布
   - **来源**：`spec.md#AC-13, AC-15, AC-16`、`db-design.md#TABLE-16/18`
 
-- [ ] **T034** `[AC-13]` `[AC-16]` `[AC-15]` `[Phase 3]` `[Size: M]` 实现预测服务（快照/计算/发布/复算/预警）通过 T033。
+- [x] **T034** `[AC-13]` `[AC-16]` `[AC-15]` `[Phase 3]` `[Size: M]` 实现预测服务（快照/计算/发布/复算/预警）通过 T033。
   - **文件**：`backend/ai-service/src/main/java/cn/njuit/ai/application/forecast/ForecastService.java`、`backend/data-service/src/main/java/cn/njuit/data/interfaces/web/ForecastController.java`、`backend/data-service/src/main/java/cn/njuit/data/interfaces/web/AlertController.java`、`backend/ai-service/src/main/java/cn/njuit/ai/persistence/ForecastMapper.java`、`backend/ai-service/src/main/resources/mapper/ForecastMapper.xml`
   - **依赖**：T033
   - **验证**：T033 全绿

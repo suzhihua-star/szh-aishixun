@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 预测：输入序列物理副本（INV-03）、发布绑定模型版本、复算与预警（AC-13/15/16）。实现来源：T034。 -->
+<mapper namespace="cn.njuit.ai.persistence.ForecastMapper">
+
+    <select id="findModelId" resultType="java.lang.Long">
+        SELECT id FROM forecast_model WHERE model_code = #{modelCode} AND version = #{version} LIMIT 1
+    </select>
+
+    <insert id="insertSnapshot" 
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO forecast_snapshot (snapshot_no, model_id, scope, horizon_years, data_cutoff_date,
+                                       source_batch_ids, row_count, snapshot_hash, status, created_by,
+                                       min_sample_note)
+        VALUES (#{row.snapshotNo}, #{row.modelId}, CAST(#{row.scopeJson} AS JSON), #{row.horizonYears}, #{row.dataCutoffDate},
+                CAST(#{row.sourceBatchIdsJson} AS JSON), #{row.rowCount}, #{row.snapshotHash}, 'BUILT', #{row.createdBy},
+                #{row.minSampleNote})
+    </insert>
+
+    <insert id="insertSeries">
+        INSERT INTO forecast_input_series (snapshot_id, entity_type, entity_id, region_code, period,
+                                           metric_value, source_batch_ids)
+        VALUES (#{snapshotId}, #{entityType}, #{entityId}, #{regionCode}, #{period},
+                #{metricValue}, CAST(#{batchJson} AS JSON))
+    </insert>
+
+    <insert id="insertResult" 
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO forecast_result (snapshot_id, entity_type, entity_id, region_code, forecast_year,
+                                     value, lower_bound, upper_bound, method_note, status, insufficient_flag)
+        VALUES (#{row.snapshotId}, #{row.entityType}, #{row.entityId}, #{row.regionCode}, #{row.forecastYear},
+                #{row.value}, #{row.lowerBound}, #{row.upperBound}, #{row.methodNote}, 'DRAFT', #{row.insufficient})
+    </insert>
+
+    <update id="markPublished">
+        UPDATE forecast_result
+        SET status = 'PUBLISHED', published_by = #{operatorId}, published_at = CURRENT_TIMESTAMP(3)
+        WHERE snapshot_id = #{snapshotId}
+    </update>
+
+    <update id="updateRecompute">
+        UPDATE forecast_result
+        SET recompute_value = #{recomputeValue}, recompute_diff = #{recomputeDiff}
+        WHERE id = #{resultId}
+    </update>
+
+    <insert id="insertAlert">
+        INSERT INTO alert (alert_type, entity_type, entity_id, region_code, direction, magnitude,
+                           threshold_json, basis, forecast_result_id, status)
+        VALUES (#{alertType}, #{entityType}, #{entityId}, #{regionCode}, #{direction}, #{magnitude},
+                CAST(#{thresholdJson} AS JSON), #{basis}, #{forecastResultId}, 'OPEN')
+    </insert>
+
+    <select id="findResults" resultType="java.util.Map">
+        SELECT id, forecast_year AS forecastYear, value, lower_bound AS lowerBound,
+               upper_bound AS upperBound, status, insufficient_flag AS insufficientFlag,
+               recompute_value AS recomputeValue, recompute_diff AS recomputeDiff
+        FROM forecast_result
+        WHERE snapshot_id = #{snapshotId}
+        ORDER BY forecast_year, id
+    </select>
+
+    <select id="findSeries" resultType="java.util.Map">
+        SELECT period, metric_value AS metricValue
+        FROM forecast_input_series
+        WHERE snapshot_id = #{snapshotId}
+        ORDER BY period
+    </select>
+
+    <select id="queryHistory" resultType="java.util.Map">
+        SELECT sr.period, sr.metric_value AS metricValue
+        FROM stat_result sr
+        JOIN stat_snapshot ss ON ss.id = sr.snapshot_id
+        WHERE sr.entity_type = #{entityType}
+          AND sr.entity_id = #{entityId}
+          AND sr.region_code = #{regionCode}
+          AND ss.status = 'READY'
+        ORDER BY sr.period
+    </select>
+
+    <select id="querySourceBatchJsons" resultType="java.lang.String">
+        SELECT DISTINCT CAST(ss.source_batch_ids AS CHAR)
+        FROM stat_result sr
+        JOIN stat_snapshot ss ON ss.id = sr.snapshot_id
+        WHERE sr.entity_type = #{entityType}
+          AND sr.entity_id = #{entityId}
+          AND sr.region_code = #{regionCode}
+          AND ss.status = 'READY'
+    </select>
+
+    <select id="findAlertByResult" resultType="java.util.Map">
+        SELECT alert_type AS alertType, entity_type AS entityType, entity_id AS entityId,
+               region_code AS regionCode, direction, magnitude, threshold_json AS thresholdJson,
+               basis, forecast_result_id AS forecastResultId
+        FROM alert
+        WHERE forecast_result_id = #{forecastResultId}
+        LIMIT 1
+    </select>
+
+    <select id="findSnapshot" resultType="java.util.Map">
+        SELECT id, snapshot_no AS snapshotNo, model_id AS modelId, horizon_years AS horizonYears,
+               row_count AS rowCount, status, snapshot_hash AS snapshotHash
+        FROM forecast_snapshot
+        WHERE id = #{id}
+    </select>
+</mapper>
