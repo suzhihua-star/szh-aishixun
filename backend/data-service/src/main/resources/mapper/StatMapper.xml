@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 统计快照：只读 stat_eligible = 1 的技能要求（INV-04），数值可回溯批次（AC-12）。实现来源：T032。 -->
+<mapper namespace="cn.njuit.data.persistence.StatMapper">
+
+    <select id="findReadySnapshotId" resultType="java.lang.Long">
+        SELECT id
+        FROM stat_snapshot
+        WHERE metric_code = #{metricCode}
+          AND window_start = #{windowStart}
+          AND window_end = #{windowEnd}
+          AND status = 'READY'
+          AND scope = CAST(#{scopeJson} AS JSON)
+        LIMIT 1
+    </select>
+
+    <insert id="insertSnapshot" parameterType="cn.njuit.data.persistence.StatSnapshotRow"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO stat_snapshot (snapshot_no, metric_code, scope, window_start, window_end,
+                                   caliber_note, source_batch_ids, status, operator_id)
+        VALUES (#{snapshotNo}, #{metricCode}, CAST(#{scopeJson} AS JSON), #{windowStart}, #{windowEnd},
+                #{caliberNote}, CAST('[]' AS JSON), 'BUILDING', #{operatorId})
+    </insert>
+
+    <update id="markReady">
+        UPDATE stat_snapshot
+        SET source_batch_ids = CAST(#{batchJson} AS JSON),
+            status = 'READY',
+            built_at = CURRENT_TIMESTAMP(3)
+        WHERE id = #{id}
+    </update>
+
+    <insert id="insertResult">
+        INSERT INTO stat_result (snapshot_id, entity_type, entity_id, region_code, period,
+                                 metric_value, rank_no)
+        VALUES (#{snapshotId}, #{entityType}, #{entityId}, #{regionCode}, #{period},
+                #{metricValue}, #{rankNo})
+    </insert>
+
+    <select id="findSnapshot" resultType="java.util.Map">
+        SELECT id, snapshot_no AS snapshotNo, metric_code AS metricCode, status,
+               window_start AS windowStart, window_end AS windowEnd,
+               source_batch_ids AS sourceBatchIds
+        FROM stat_snapshot
+        WHERE id = #{id}
+    </select>
+
+    <select id="findResults" resultType="cn.njuit.data.application.analysis.StatValue">
+        SELECT entity_type AS entityType, entity_id AS entityId, region_code AS regionCode,
+               period, metric_value AS metricValue, rank_no AS rankNo
+        FROM stat_result
+        WHERE snapshot_id = #{snapshotId}
+        ORDER BY rank_no
+    </select>
+
+    <select id="findSourceBatchIds" resultType="java.lang.Long">
+        SELECT DISTINCT jp.batch_id
+        FROM job_skill js
+        JOIN job_posting jp ON jp.id = js.posting_id
+        WHERE js.stat_eligible = 1
+          AND jp.publish_date BETWEEN #{windowStart} AND #{windowEnd}
+          AND jp.region_province = #{province}
+          AND jp.region_city = #{city}
+        ORDER BY jp.batch_id
+    </select>
+
+    <select id="aggregateSkillHeat" resultType="java.util.Map">
+        SELECT js.skill_id                AS skillId,
+               COUNT(DISTINCT js.job_id)  AS cnt,
+               MIN(jp.region_city)        AS regionCity
+        FROM job_skill js
+        JOIN job_posting jp ON jp.id = js.posting_id
+        WHERE js.stat_eligible = 1
+          AND jp.publish_date BETWEEN #{windowStart} AND #{windowEnd}
+          AND jp.region_province = #{province}
+          AND jp.region_city = #{city}
+        GROUP BY js.skill_id
+        ORDER BY cnt DESC, js.skill_id
+    </select>
+</mapper>

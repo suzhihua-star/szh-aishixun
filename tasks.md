@@ -247,14 +247,14 @@
   - **完成判据**：网关不可用时绝不产生低质量数据（RSK-03）
   - **来源**：`plan.md#1 D5`、`spec.md#SCN-02 异常场景`
 
-- [ ] **T031** `[AC-12]` `[Phase 3]` `[Size: M]` 编写热度/趋势快照生成与数值回溯的集成测试。
+- [x] **T031** `[AC-12]` `[Phase 3]` `[Size: M]` 编写热度/趋势快照生成与数值回溯的集成测试。
   - **文件**：`backend/data-service/src/test/java/cn/njuit/data/analysis/StatSnapshotTest.java`
   - **依赖**：T021, T029
   - **验证**：断言同口径重复请求命中既有快照、任一数值可回溯到批次集合
   - **完成判据**：AC-12 的可回溯性通过批次列表断言
   - **来源**：`spec.md#REQ-06, AC-12`、`db-design.md#TABLE-13/14`
 
-- [ ] **T032** `[AC-12]` `[Phase 3]` `[Size: M]` 实现统计快照、趋势与关联查询通过 T031。
+- [x] **T032** `[AC-12]` `[Phase 3]` `[Size: M]` 实现统计快照、趋势与关联查询通过 T031。
   - **文件**：`backend/data-service/src/main/java/cn/njuit/data/application/analysis/StatService.java`、`backend/data-service/src/main/java/cn/njuit/data/interfaces/web/StatController.java`、`backend/data-service/src/main/java/cn/njuit/data/persistence/StatMapper.java`、`backend/data-service/src/main/resources/mapper/StatMapper.xml`
   - **依赖**：T031
   - **验证**：T031 全绿
