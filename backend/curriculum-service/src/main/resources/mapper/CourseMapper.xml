@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.njuit.curriculum.persistence.CourseMapper">
+
+    <select id="findCourse" resultType="cn.njuit.curriculum.persistence.CourseRow">
+        SELECT id, course_code AS courseCode, course_name AS courseName
+        FROM course
+        WHERE id = #{id}
+    </select>
+
+    <select id="findCoveredKps" resultType="cn.njuit.curriculum.persistence.CoveredKpRow">
+        SELECT kp.id          AS kpId,
+               kp.kp_code     AS kpCode,
+               kp.kp_name     AS kpName,
+               ck.coverage_level AS coverageLevel
+        FROM course_kp ck
+        JOIN knowledge_point kp ON kp.id = ck.kp_id
+        WHERE ck.course_id = #{courseId}
+          AND kp.status = 'ACTIVE'
+        ORDER BY kp.id
+    </select>
+
+    <select id="findSkillIdsByKp" resultType="java.lang.Long">
+        SELECT sk.skill_id
+        FROM skill_kp sk
+        WHERE sk.kp_id = #{kpId}
+        ORDER BY sk.skill_id
+    </select>
+
+    <select id="findGapKps" resultType="cn.njuit.curriculum.persistence.GapKpRow">
+        SELECT kp.id      AS kpId,
+               kp.kp_code AS kpCode,
+               kp.kp_name AS kpName
+        FROM knowledge_point kp
+        WHERE kp.status = 'ACTIVE'
+          AND EXISTS (SELECT 1 FROM skill_kp sk WHERE sk.kp_id = kp.id)
+          AND NOT EXISTS (SELECT 1 FROM course_kp ck
+                          WHERE ck.kp_id = kp.id AND ck.course_id = #{courseId})
+        ORDER BY kp.id
+    </select>
+</mapper>

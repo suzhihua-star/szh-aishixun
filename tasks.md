@@ -275,14 +275,14 @@
   - **完成判据**：预测输入序列落 `forecast_input_series`（物理副本），复算只读快照
   - **来源**：`spec.md#AC-13/15/16`、`db-design.md#TABLE-17`
 
-- [ ] **T035** `[AC-17]` `[Phase 3]` `[Size: M]` 编写课程覆盖与缺口查询的集成测试。
+- [x] **T035** `[AC-17]` `[Phase 3]` `[Size: M]` 编写课程覆盖与缺口查询的集成测试。
   - **文件**：`backend/curriculum-service/src/test/java/cn/njuit/curriculum/curriculum/CoverageTest.java`
   - **依赖**：T025
   - **验证**：断言返回覆盖知识点、对应岗位技能、未覆盖缺口三类数据
   - **完成判据**：AC-17 的「显式标注缺口」有断言
   - **来源**：`spec.md#REQ-10, AC-17`、`db-design.md#TABLE-23/24`
 
-- [ ] **T036** `[AC-17]` `[Phase 3]` `[Size: M]` 实现课程、知识点与映射维护通过 T035。
+- [x] **T036** `[AC-17]` `[Phase 3]` `[Size: M]` 实现课程、知识点与映射维护通过 T035。
   - **文件**：`backend/curriculum-service/src/main/java/cn/njuit/curriculum/application/curriculum/CourseService.java`、`backend/data-service/src/main/java/cn/njuit/data/interfaces/web/CourseController.java`、`backend/curriculum-service/src/main/java/cn/njuit/curriculum/persistence/CourseMapper.java`、`backend/curriculum-service/src/main/resources/mapper/CourseMapper.xml`
   - **依赖**：T035
   - **验证**：T035 全绿
