@@ -10,7 +10,7 @@
 | 关联需求文档版本 | `spec.md` v0.3（草案，待复核） |
 | 关联配置文档 | `AGENTS.md`（技术栈与工程约定） |
 | 数据库 | MySQL 8.0（关系型，InnoDB），按服务拆 4 个 schema |
-| 版本 | v0.3（轻量化：预测 1–2 年、首期约 500 条） |
+| 版本 | v0.4（轻量化：预测 1–2 年；纳入智联招聘 2024 数据集 13,464 条） |
 
 ## 2. 设计背景与目标
 
@@ -61,7 +61,7 @@
 | schema | 服务 | 表（db-design 编号） | 迁移批次 |
 |---|---|---|---|
 | system_db | system-service | 31 `sys_user`、32 `sys_role`、33 `sys_permission`、34 `sys_user_role`、35 `sys_role_permission`、36 `audit_log`、37 `review_request` | V5、V6 |
-| data_db | data-service | 01 `data_source`、02 `import_batch`、03 `enterprise`、04 `job`、05 `job_posting`、06 `skill`、07 `skill_alias`、08 `job_skill`、09 `record_version`、10 `quality_issue`、13 `stat_snapshot`、14 `stat_result`、27 `adjustment_proposal`、28 `proposal_evidence`、29 `proposal_review`、30 `project_item` | V2、V3 |
+| data_db | data-service | 01 `data_source`、02 `import_batch`、03 `enterprise`、04 `job`、05 `job_posting`、06 `skill`、07 `skill_alias`、08 `job_skill`、09 `record_version`、10 `quality_issue`、13 `stat_snapshot`、14 `stat_result`、27 `adjustment_proposal`、28 `proposal_evidence`、29 `proposal_review`、30 `project_item`、38 `region_dict` | V2、V3 |
 | ai_db | ai-service | 11 `extract_task`、12 `extract_result`、15 `forecast_model`、16 `forecast_snapshot`、17 `forecast_input_series`、18 `forecast_result`、19 `alert`、20 `forecast_eval` | V4 |
 | curriculum_db | curriculum-service | 21 `course`、22 `knowledge_point`、23 `course_kp`、24 `skill_kp`、25 `case_resource`、26 `case_resource_kp` | V3 |
 
@@ -165,6 +165,7 @@ erDiagram
 | ENTITY-35 | 角色权限 | 角色与权限的授予关系 | REQ-14 |
 | ENTITY-36 | 审计日志 | 登录与关键操作的全量只读记录 | REQ-13、REQ-15、INV-02 |
 | ENTITY-37 | 复核单 | 覆盖导入与高危操作的发起、复核与结论 | INV-10、AC-25 |
+| ENTITY-38 | 区域字典 | 城市到省/直辖市的映射，用于区域维度归一 | 指标 2、AC-12 |
 
 ### 5.3 实体关系清单
 
@@ -294,7 +295,7 @@ erDiagram
 | FIELD-062 | batch_id | BIGINT UNSIGNED | NOT NULL, FK → import_batch.id | — | 导入批次 | INV-01 |
 | FIELD-063 | region_province | VARCHAR(20) | NOT NULL | — | 省 | 指标 2 |
 | FIELD-064 | region_city | VARCHAR(20) | NOT NULL | — | 市 | 指标 2 |
-| FIELD-065 | education | ENUM('UNLIMITED','COLLEGE','BACHELOR','MASTER','DOCTOR') | NOT NULL | 'UNLIMITED' | 学历要求 | 指标 2 |
+| FIELD-065 | education | ENUM('UNLIMITED','JUNIOR','HIGH_SCHOOL','SECONDARY','COLLEGE','BACHELOR','MASTER','DOCTOR','EMBA') | NOT NULL | 'UNLIMITED' | 学历要求（归一后） | 指标 2、智联数据集 |
 | FIELD-066 | experience_min | TINYINT UNSIGNED | NULL | NULL | 经验下限（年） | 指标 2 |
 | FIELD-067 | experience_max | TINYINT UNSIGNED | NULL | NULL | 经验上限（年） | 指标 2 |
 | FIELD-068 | salary_min | INT UNSIGNED | NULL | NULL | 薪资下限（元/月） | 指标 2 |
@@ -806,6 +807,40 @@ erDiagram
 
 > 说明：`PENDING → APPROVED → APPLIED` 为正常流；`PENDING → REJECTED` 终止。发起人不得自审（CONSTRAINT-33）。复核通过不直接改业务数据，由调用方服务在自己的事务内生效。
 
+### 6.1-B 数据集适配增补（TABLE-03/05 增补字段与 TABLE-38）
+
+> 智联招聘 2024 数据集（13,464 行 × 19 列）入库所需的增补。物理上并入 `enterprise` 与 `job_posting`；编号在全库序列末尾追加，不重排既有字段。
+
+**TABLE-03 `enterprise` 增补**
+
+| 字段编号 | 字段名 | 类型 | 约束 | 默认值 | 说明 | 来源 |
+|---|---|---|---|---|---|---|
+| FIELD-412 | name_norm | VARCHAR(200) | NOT NULL | — | 企业名归一（去括号后缀与空白，企业去重键） | 智联数据集、REQ-02 |
+
+**TABLE-05 `job_posting` 增补**
+
+| 字段编号 | 字段名 | 类型 | 约束 | 默认值 | 说明 | 来源 |
+|---|---|---|---|---|---|---|
+| FIELD-413 | education_raw | VARCHAR(32) | NULL | NULL | 原文学历（中专/高中/初中/EMBA 等） | 智联数据集 |
+| FIELD-414 | experience_raw | VARCHAR(32) | NULL | NULL | 原文经验（如「1-3年」「不限」） | 智联数据集 |
+| FIELD-415 | posting_type | ENUM('FULL_TIME','INTERNSHIP','PART_TIME','CAMPUS','OTHER') | NOT NULL | 'OTHER' | 招聘类别 | 智联数据集 |
+| FIELD-416 | job_category | VARCHAR(64) | NULL | NULL | 来源初级分类（如 IT服务） | 智联数据集 |
+| FIELD-417 | publish_year | SMALLINT UNSIGNED | NULL | NULL | 发布年份（趋势与归档键） | 智联数据集、AC-12 |
+| FIELD-418 | dedupe_key | CHAR(32) | NOT NULL | — | 幂等键：企业名+岗位名+城市+发布日的 MD5 | INV-08、AC-27 |
+| FIELD-419 | import_row_no | INT UNSIGNED | NULL | NULL | 源文件行号（溯源定位） | INV-01 |
+
+**TABLE-38 `region_dict` 区域字典（ENTITY-38）**
+
+| 字段编号 | 字段名 | 类型 | 约束 | 默认值 | 说明 | 来源 |
+|---|---|---|---|---|---|---|
+| FIELD-420 | id | BIGINT UNSIGNED | PK, AUTO_INCREMENT | — | 主键 | 归纳 |
+| FIELD-421 | city_name | VARCHAR(20) | NOT NULL, UNIQUE | — | 城市名（与数据源写法一致） | 指标 2 |
+| FIELD-422 | province_name | VARCHAR(20) | NOT NULL | — | 所属省/直辖市 | 指标 2 |
+| FIELD-423 | city_code | VARCHAR(12) | NULL | NULL | 行政区划代码 | 归纳 |
+| FIELD-424 | created_at | DATETIME(3) | NOT NULL | CURRENT_TIMESTAMP(3) | 创建时间 | 归纳 |
+
+> `region_dict` 为字典表，只增不改；`job_posting.region_city` 未命中字典时该行进隔离（INV-09），并在质量台账登记。
+
 ### 6.2 索引设计
 
 | 编号 | 索引名 | 表/集合 | 字段 | 类型 | 创建依据 | 来源 |
@@ -850,6 +885,10 @@ erDiagram
 | INDEX-38 | 待确认 | case_resource | title, description | 全文 | 资源全文检索（是否启用见 TBD-04） | AC-19 |
 | INDEX-39 | uk_review_no | review_request | review_no | 唯一 | 复核单号唯一 | AC-25 |
 | INDEX-40 | idx_review_status | review_request | status, created_at | 复合 | 待复核队列 | AC-25 |
+| INDEX-41 | uk_posting_dedupe | job_posting | dedupe_key | 唯一 | 导入幂等键 | INV-08、AC-27 |
+| INDEX-42 | idx_posting_year_city | job_posting | publish_year, region_city | 复合 | 年度×区域聚合 | AC-12 |
+| INDEX-43 | idx_posting_type | job_posting | posting_type, publish_date | 复合 | 招聘类别趋势 | 指标 2 |
+| INDEX-44 | uk_region_city | region_dict | city_name | 唯一 | 城市唯一 | 指标 2 |
 
 > 说明：索引均按已确认查询路径建立（看板区域+时间聚合、岗位下钻、复核队列、复算取序列、审计按人与事件筛）。全文检索索引因 TBD-04 未决，标 `待确认`，不预建。
 
@@ -890,6 +929,9 @@ erDiagram
 | CONSTRAINT-31 | FK | fk_review_requested_by | review_request.requested_by → sys_user.id | INV-10 |
 | CONSTRAINT-32 | FK | fk_review_reviewed_by | review_request.reviewed_by → sys_user.id | INV-10 |
 | CONSTRAINT-33 | CHECK | ck_review_not_self | reviewed_by IS NULL OR reviewed_by <> requested_by | INV-10、AC-25 |
+| CONSTRAINT-34 | UNIQUE | uk_posting_dedupe | job_posting.dedupe_key | INV-08、AC-27 |
+| CONSTRAINT-35 | CHECK | ck_publish_year | publish_year IS NULL OR publish_year BETWEEN 2000 AND 2100 | 指标 2 |
+| CONSTRAINT-36 | UNIQUE | uk_region_city | region_dict.city_name | 指标 2 |
 
 **主键与引用**：全部表使用自增主键；外键在同一 schema 内全部启用，跨 schema 一律逻辑引用（见 §4.1）。
 
@@ -904,7 +946,7 @@ erDiagram
 | INV-05 建议可溯 | `proposal_evidence` 至少一条（应用层强制），引用统计/预测/版本 | 约束 11、REL-23 |
 | INV-06 版本留存 | 更新走 `record_version`，删除改 `data_status`，物理删除禁止（触发器保护快照） | CONSTRAINT-19/29 |
 | INV-07 来源授权 | `data_source.authorized=1` 才可建批次；批次拒绝留痕 | 约束 02、FIELD-005 |
-| INV-08 导入幂等 | `import_batch(source_id, file_hash)` 逻辑唯一，重复提交返回既有批次（应用层校验 + 巡检） | INDEX-02、FIELD-018 |
+| INV-08 导入幂等 | `import_batch(source_id, file_hash)` 逻辑唯一，重复提交返回既有批次；`job_posting.dedupe_key` 唯一（应用层校验 + 巡检） | INDEX-02、FIELD-018、CONSTRAINT-34 |
 | INV-09 隔离不统计 | 统计与预测输入只取 `status/record_status` 有效且未隔离的记录；隔离数量在口径说明中披露 | FIELD-023、FIELD-111 |
 | INV-10 覆盖双人复核 | 覆盖批次必须绑定 `review_request(status='APPROVED')` 才可 `APPLIED`；发起人≠复核人 | 约束 30–33、REL-30 |
 
@@ -981,10 +1023,23 @@ erDiagram
 | FIELD-409 | reason | VARCHAR(255) | — | 结论说明 | review_request |
 | FIELD-410 | created_at | DATETIME(3) | — | 发起时间 | review_request |
 | FIELD-411 | reviewed_at | DATETIME(3) | — | 复核时间 | review_request |
+| FIELD-412 | name_norm | VARCHAR(200) | — | 企业归一 | enterprise |
+| FIELD-413 | education_raw | VARCHAR(32) | 原文 | — | job_posting |
+| FIELD-414 | experience_raw | VARCHAR(32) | 原文 | — | job_posting |
+| FIELD-415 | posting_type | ENUM | FULL_TIME / INTERNSHIP / PART_TIME / CAMPUS / OTHER | — | job_posting |
+| FIELD-416 | job_category | VARCHAR(64) | 来源分类 | — | job_posting |
+| FIELD-417 | publish_year | SMALLINT UNSIGNED | 2000–2100 | 年 | job_posting |
+| FIELD-418 | dedupe_key | CHAR(32) | MD5 十六进制 | — | job_posting |
+| FIELD-419 | import_row_no | INT UNSIGNED | ≥1 | 行号 | job_posting |
+| FIELD-420 | id | BIGINT UNSIGNED | — | PK | region_dict |
+| FIELD-421 | city_name | VARCHAR(20) | 唯一 | — | region_dict |
+| FIELD-422 | province_name | VARCHAR(20) | 江苏 / 浙江 / 上海 / 安徽 / 其他 | — | region_dict |
+| FIELD-423 | city_code | VARCHAR(12) | 行政区划代码 | — | region_dict |
+| FIELD-424 | created_at | DATETIME(3) | — | 创建时间 | region_dict |
 
 ## 9. 非功能需求
 
-- **性能**：按首期约 500 条、年增量 5,000 条以内设计；核心查询（区域+时间聚合、岗位下钻、复核队列）P95 < 500ms 为设计目标，作为**假设**，实测口径待确认（TBD-03）。
+- **性能**：按首期 13,464 条（智联招聘 2024 样本）、年增量 ≤ 20,000 条设计；核心查询（区域+时间聚合、岗位下钻、复核队列）P95 < 500ms 为设计目标，作为**假设**，实测口径待确认（TBD-03）。
 - **扩展性**：区域维度以字典表/枚举扩展；年份增长后 `job_posting`、`audit_log` 按年分表/分区；统计与预测为读多写少，可加汇总表（暂未物化，见 TBD-03）。
 - **安全性**：口令只存散列（bcrypt/Argon2，具体算法待确认）；手机号展示掩码；审计日志只读；导出审计报表本身写日志（AC-22）。
 - **一致性**：单库事务保证批次内原子性；跨 AI 服务的异步任务以状态机 + 失败重试保证最终一致，失败不产生半成品（SCN-01 异常场景）。
@@ -1016,13 +1071,14 @@ erDiagram
 | DBR-02 | 风险 | `record_version` 全量快照带来存储增长 | 存储成本 | 按年归档/压缩（待确认） |
 | DBR-03 | 风险 | 审计日志按年分表后跨年查询变复杂 | 审计报表性能 | 建统一视图 `v_audit_log` |
 | DBR-04 | 风险 | 抽取结果与技能要求两份表存在状态漂移 | 统计口径不一致 | 以 `job_skill` 为唯一统计源，`extract_result` 仅候选 |
-| DBA-01 | 假设 | 首期约 500 条、年增量 ≤ 5,000 条，单表+归档足够 | 分区设计 | 超出时改为按年分区 |
+| DBA-01 | 假设 | 首期 13,464 条（2024 智联样本）、年增量 ≤ 20,000 条，单表+归档足够 | 分区设计 | 超出时改为按年分区 |
 | DBA-02 | 假设 | 统计结果采用快照表存储而非实时计算 | 查询性能 | 数据量增大后评估物化 |
 | DBT-01 | 待确认 | 关键字段/低风险字段清单（TBD-05） | `field_risk` 取值与复核流程 | 由数据分析员确认 |
 | DBT-02 | 待确认 | 全文检索与向量库是否首版启用（TBD-04） | 是否加 FULLTEXT/向量表 | 首版可只做结构化检索 |
 | DBT-03 | 待确认 | 历史数据与日志的归档期限、RPO/RTO | 生命周期与备份 | 运维与审计确认 |
 | DBT-04 | 待确认 | 建议评审人是谁（TBD-02） | `proposal_review.reviewer_id` 的校验规则 | 业务方确认 |
 | DBT-05 | 待确认 | 统计口径的具体指标定义（热度如何计算） | `stat_result.metric_value` 语义 | 与数据分析员确认 |
+| DBT-06 | 待确认 | 数据集中「工作区域、招聘人数、公司地点、工作地点、招聘结束日期」6 列全空 | 区域下钻、在招状态与人数统计缺失 | 空值入库并计入质量台账；补采或人工补录后再修口径 |
 
 ## 13. 追溯关系矩阵
 
@@ -1067,6 +1123,7 @@ erDiagram
 | ENTITY-35 角色权限 | REQ-14 |
 | ENTITY-36 审计日志 | REQ-13、REQ-15、INV-02 |
 | ENTITY-37 复核单 | INV-10、AC-25 |
+| ENTITY-38 区域字典 | 指标 2、AC-12 |
 
 ### 13.2 REL → REQ
 
@@ -1145,6 +1202,7 @@ erDiagram
 | TABLE-35 sys_role_permission | REQ-14 |
 | TABLE-36 audit_log | REQ-13、REQ-15、INV-02 |
 | TABLE-37 review_request | INV-10、AC-25 |
+| TABLE-38 region_dict | 指标 2、AC-12、AC-27 |
 
 ### 13.4 FIELD / CONSTRAINT / INDEX → REQ | 归纳 | 假设 | 待确认
 
@@ -1160,6 +1218,9 @@ erDiagram
 | FIELD-352～387（用户、角色、权限） | REQ-14、任务书表 7-7 |
 | FIELD-388～400（审计日志） | REQ-13、REQ-15、INV-02 |
 | FIELD-401～411（复核单） | INV-10、AC-25 |
+| FIELD-412～424（数据集适配字段与区域字典） | 智联招聘 2024 数据集、指标 2、INV-08 |
+| CONSTRAINT-34～36（幂等键、发布年份、城市唯一） | INV-08、AC-27、指标 2 |
+| INDEX-41～44（幂等、年度区域、类别趋势、城市） | INV-08、AC-12、指标 2 |
 | CONSTRAINT-02～13（外键） | 归纳（引用完整性默认策略） |
 | CONSTRAINT-22～27（业务校验） | 指标 2、AC-13、INV-04 |
 | CONSTRAINT-28/29（触发器） | INV-02、INV-06 |
@@ -1183,6 +1244,7 @@ erDiagram
 | ENTITY-37 复核单 | DBT-04（复核人未定） |
 | REL-08 多态引用 | 无外键风险（§7 已说明） |
 | REL-17 预测→预警 | DBT-05（阈值未定） |
+| ENTITY-38 区域字典 | DBT-06（城市映射与缺失列） |
 
 ## 提交前自检
 

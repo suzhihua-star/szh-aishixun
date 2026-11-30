@@ -2,9 +2,9 @@
 
 | 项 | 内容 |
 |---|---|
-| 状态 | 草案（v0.2 修订，待评审） |
-| 日期 | 2026-11-27 |
-| 版本 | v0.3（v0.2 微服务化，v0.3 轻量化：不引 MQ、单机部署） |
+| 状态 | 草案（v0.4 修订，待评审） |
+| 日期 | 2026-11-30 |
+| 版本 | v0.4（v0.2 微服务化，v0.3 轻量化，v0.4 接入智联招聘 2024 数据集 13,464 条） |
 | 关联 | spec.md v0.3、db-design.md v0.3、constitution.md v0.1、tasks.md |
 | 下游 | docs/api-contract.md（接口骨架）、docs/prompts/ai-business-prompts.md（AI 提示词资产） |
 
@@ -18,12 +18,12 @@
 |---|---|---|---|
 | D1 | 服务拆分 | 5 个部署单元：gateway / system-service / data-service / ai-service / curriculum-service | 与业务域、权限域、AI 能力域对齐；AI 与数据可独立扩缩容 |
 | D2 | 数据边界 | 每服务独占 schema（4 个业务库 + 网关无库）；跨服务禁止直连他库、禁止跨库 JOIN | 边界即数据库边界，避免共享库演化成分布式单体 |
-| D3 | 服务通信 | 同步用 OpenFeign（内部接口 `/internal/**`）；异步长任务写 DB 任务表并由 XXL-Job 轮询推进；首版不引 MQ | 500 条量级下消息中间件收益低于运维成本 |
+| D3 | 服务通信 | 同步用 OpenFeign（内部接口 `/internal/**`）；异步长任务写 DB 任务表并由 XXL-Job 轮询推进；首版不引 MQ | 13,464 条量级下消息中间件收益低于运维成本 |
 | D4 | 持久层 | MyBatis 显式 SQL；Flyway 按服务独立迁移（V1–V5 按域拆分） | SQL 可控、迁移与发布同批次 |
 | D5 | 认证鉴权 | Spring Security + JWT；gateway 统一验签与身份透传，服务内二次鉴权 | 单点校验 + 纵深防御 |
 | D6 | AI 能力 | 统一 `AiGateway` 端口 + `PromptRegistry`；提示词与 JSON 契约只在 `docs/prompts/ai-business-prompts.md` | 模型可切换、提示词可版本化重放（AC-26） |
 | D7 | 可观测 | TraceId 由 gateway 生成，Feign 透传；日志结构化 | 跨服务排障 |
-| D8 | 一致性 | 本地事务 + 状态机 + 幂等键 + 定时对账；不引入分布式事务框架 | 500 条量级下 2PC/Seata 成本大于收益 |
+| D8 | 一致性 | 本地事务 + 状态机 + 幂等键 + 定时对账；不引入分布式事务框架 | 万级以内 2PC/Seata 成本大于收益 |
 | D9 | 部署形态 | 单机 Docker Compose：5 服务 + 1 个 MySQL（4 schema）+ Nacos + XXL-Job + Nginx；不分区、不上 ES/向量库 | 轻量、可复现，教学演示足够 |
 
 否决记录：共享单库多服务（边界失效）、单体应用（与甲方约定不符）、Seata AT（运维与性能成本）、服务间直连他库（破坏 D2）、RocketMQ 事件总线（首版否决：任务表 + XXL-Job 足够）。
@@ -34,7 +34,7 @@
 |---|---|---|---|---|
 | gateway | 8080 | 路由、JWT 验签、限流、TraceId、伪造头剥离 | 无 | — |
 | system-service | 8081 | 账号、角色、权限、复核单、审计日志与报表 | system_db | 31–36 |
-| data-service | 8082 | 来源、批次、企业、岗位、招聘、技能、岗位技能、版本、质量、统计、建议 | data_db | 01–10、13–14、27–30 |
+| data-service | 8082 | 来源、批次、企业、岗位、招聘、技能、岗位技能、版本、质量、统计、建议、区域字典 | data_db | 01–10、13–14、27–30、38 |
 | ai-service | 8083 | 抽取任务与结果、预测模型/快照/结果、预警、评估 | ai_db | 11–12、15–20 |
 | curriculum-service | 8084 | 课程、知识点、课程/技能映射、案例资源 | curriculum_db | 21–26 |
 
@@ -115,6 +115,7 @@ stateDiagram-v2
 | AC-24 | data/analysis/QuarantineExcludedTest | data |
 | AC-25 | system/review/OverwriteReviewTest | system+data |
 | AC-26 | ai/extract/PromptVersionReplayTest | ai |
+| AC-27 | data/ingest/DatasetLoadTest | data |
 
 ## 6. 里程碑与风险
 
@@ -125,7 +126,7 @@ stateDiagram-v2
 | M3 数据域 | 来源/批次/主数据/版本/质量/统计 | AC-01..06、11、12、23、24 通过 |
 | M4 AI 域 | 抽取/复核/预测/预警/评估 | AC-07..10、13..16、26 通过 |
 | M5 课程与建议 | 映射/课程/知识点/案例/建议 | AC-17、18、19 通过 |
-| M6 联调交付 | 端到端、压测、导出、部署 | 26 条 AC 全绿，部署文档可复现 |
+| M6 联调交付 | 端到端、压测、导出、部署 | 27 条 AC 全绿，部署文档可复现 |
 
 | 风险 | 说明 | 对策 |
 |---|---|---|
@@ -143,7 +144,7 @@ stateDiagram-v2
 
 - [x] 服务边界与 db-design 的 schema 归属一致，无跨库 JOIN
 - [x] 状态机、事务表、幂等键与 spec 的 INV-01..10 逐条对应
-- [x] 26 条 AC 均有测试类与归属服务
+- [x] 27 条 AC 均有测试类与归属服务
 - [x] 接口清单不在本文重复（指向 docs/api-contract.md）
 - [x] 提示词契约不在本文重复（指向 docs/prompts/ai-business-prompts.md）
 - [x] Java 8 相关约束指向 constitution.md，不重复

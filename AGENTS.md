@@ -84,7 +84,7 @@ deploy/              Docker Compose、Nginx 配置
 
 ## 8. 当前状态
 
-- 文档：`spec.md` v0.3（6 角色 / 10 条 INV / AC-01..26）、`constitution.md` v0.1、`plan.md` v0.3（微服务、轻量）、`db-design.md` v0.3（37 表 / 4 schema）、`tasks.md`（T001–T075）、`docs/api-contract.md`、`docs/prompts/ai-business-prompts.md` v1.0.0。
+- 文档：`spec.md` v0.4（6 角色 / 10 条 INV / AC-01..27）、`constitution.md` v0.1、`plan.md` v0.4（微服务、轻量）、`db-design.md` v0.4（38 表 / 4 schema）、`tasks.md` v0.4（T001–T078）、`docs/api-contract.md`、`docs/prompts/ai-business-prompts.md` v1.0.0。
 - 代码未初始化；B1 已裁决（2026-11-27），首版含实现，按 `tasks.md` 的 7 个 Phase 推进。
-- 甲方已提供岗位样本数据（CnOpenData，7 sheet / 325 条）与原型图；首期数据按约 500 条量级、预测 1–2 年设计，不补造数据。
+- 首期数据为智联招聘数据库 2024（13,464 行 × 19 列，2024-03-28～09-29）；CnOpenData 325 条作为补充样本。预测按 1–2 年、不补造数据。
 - 头号阻塞：TBD-01 合规数据源清单与授权方式，决定 D1 组数据底座是否成立。

@@ -3,21 +3,21 @@
 | 项 | 内容 |
 |---|---|
 | 项目 | 产业数据库与人才需求预测系统 |
-| 版本 | v0.3（2026-11-27，微服务化 + 轻量化） |
+| 版本 | v0.4（2026-11-30，接入智联招聘 2024 数据集） |
 | 状态 | 待执行（B1 已裁决：按实现拆全量） |
-| 输入 | `spec.md` v0.3、`plan.md` v0.3、`db-design.md` v0.3、`constitution.md`、`AGENTS.md`、`docs/api-contract.md`、`docs/prompts/ai-business-prompts.md` |
+| 输入 | `spec.md` v0.4、`plan.md` v0.4、`db-design.md` v0.4、`constitution.md`、`AGENTS.md`、`docs/api-contract.md`、`docs/prompts/ai-business-prompts.md` |
 | 执行 | 用 `code-execute` 按 `TASK_ID` 区间执行（如 `T001–T011`） |
 
 ## 0. 前置预检报告
 
 | 项 | 结论 |
 |---|---|
-| 数据规模 | 首期约 500 条（CnOpenData 样本 7 sheet / 325 条，真实入库不补造）；预测深度 1–2 年年度 |
-| 一致性 | spec 26 条 AC 与 plan §5 的 26 条映射一一对应；37 张表覆盖 5 个服务与 4 个 schema，无孤儿表；plan 与 db-design 无冲突。**B1 已裁决**：首版含实现，`spec.md` ASM-01 已改为「已裁决」 |
+| 数据规模 | 首期 13,464 条（智联招聘数据库 2024：13,464 行 × 19 列，2024-03-28～09-29；企业 1,931、岗位 8,769）；预测深度 1–2 年年度 |
+| 一致性 | spec 27 条 AC 与 plan §5 的 27 条映射一一对应；38 张表覆盖 5 个服务与 4 个 schema，无孤儿表；plan 与 db-design 无冲突。**B1 已裁决**：首版含实现，`spec.md` ASM-01 已改为「已裁决」 |
 | 技术栈 | Java 8、Spring Boot 2.7.18、Spring Cloud Alibaba 2021.0.5.0、OpenFeign、Nacos 2.2.x、XXL-Job 2.4（首版不引 MQ，异步走 DB 任务表）、MyBatis 3.5.13、MySQL 8.0/InnoDB/utf8mb4、Flyway 9、EasyExcel 3.3.5、Testcontainers 1.19；Vue 3.4、TypeScript 5.3、Vite 5、Pinia 2、Node 18 |
 | 工作目录 | 项目根目录 `F:\dsh\AI实训`；下文文件路径均相对该目录 |
 | 前后端边界 | 后端 `backend/` 多模块（`common`、`gateway`、`system-service`、`data-service`、`ai-service`、`curriculum-service`、`contract-test`），Java 包根 `cn.njuit.<svc>`；前端 `frontend/`；共享契约 `docs/api/contract.json`；前端 Mock 目录暂定 `frontend/src/mocks/`（**待确认**） |
-| 数据库落地 | 每服务自带迁移：`backend/<svc>-service/src/main/resources/db/migration/`；按 schema 拆 V1–V6（V1 data 01–05、V2 data 06–10/13–14/27–30、V3 ai 11–12/15–20、V4 curriculum 21–26、V5 system 31–36、V6 system 37）；角色/权限初始种子数据 db-design 未覆盖（**待确认**，见 §10） |
+| 数据库落地 | 每服务自带迁移：`backend/<svc>-service/src/main/resources/db/migration/`；按 schema 拆 V1–V6（V1 data 01–05、V2 data 06–10/13–14/27–30/38、V3 ai 11–12/15–20、V4 curriculum 21–26、V5 system 31–36、V6 system 37）；角色/权限初始种子数据 db-design 未覆盖（**待确认**，见 §10） |
 
 ## 1. 阶段与里程碑
 
@@ -86,7 +86,7 @@
   - **文件**：`backend/system-service/src/main/resources/db/migration/V5__system_audit.sql`、`backend/system-service/src/main/resources/db/migration/V6__review_request.sql`、`backend/common/src/test/java/cn/njuit/common/migration/MigrationConstraintTest.java`
   - **依赖**：T004–T007
   - **验证**：4 个 schema 全量重放成功；对 `audit_log` UPDATE/DELETE 被 `CONSTRAINT-28` 以 SQLSTATE 45000 拒绝；`record_version` 改删被 `CONSTRAINT-29` 拒绝；`ck_review_not_self`（CONSTRAINT-33）拒绝发起人自审
-  - **完成判据**：37 张表全部被断言存在；触发器与复核约束各有反例断言
+  - **完成判据**：38 张表全部被断言存在；触发器与复核约束各有反例断言
   - **来源**：`db-design.md#7 完整性约束`、`plan.md#5 测试与验收`
 
 - [ ] **T009** `[ARCH-D1]` `[Phase 1]` `[Size: S]` `[非TDD]` 建立前端脚手架（依赖、构建、路由、入口、Axios 客户端骨架）。
@@ -565,12 +565,33 @@
   - **完成判据**：提示词正文不进入代码，只存版本引用
   - **来源**：`spec.md#AC-26`、`docs/prompts/ai-business-prompts.md`
 
-- [ ] **T075** `[AC-01]` `[Phase 3]` `[Size: S]` `[非TDD]` 将甲方样本数据（CnOpenData 线上招聘网站信息数据 7 个 sheet / 325 条）清洗为导入模板并入库，形成首期数据基线。
-  - **文件**：`deploy/seed/sample-postings.csv`、`docs/samples/sample-mapping.md`
+- [ ] **T075** `[AC-27]` `[Phase 3]` `[Size: S]` `[非TDD]` 建立 `region_dict` 区域字典：覆盖数据集中 270 个城市到省/直辖市的映射，未命中城市进隔离并登记质量台账。
+  - **文件**：`backend/data-service/src/main/resources/db/migration/V2_1__region_dict.sql`、`backend/data-service/src/main/resources/seed/region_dict.csv`
   - **依赖**：T005
-  - **验证**：325 行全部落 `job_posting` 且 `import_batch` 有来源与批次号；D 表联系电话列被过滤；G 表 2024–2025 数据可按区域统计
-  - **完成判据**：溯源可查（INV-01）；重复导入命中 AC-23 幂等；统计接口能按 2024–2025 出数
-  - **来源**：`spec.md#REQ-01, AC-01`、甲方样本数据、用户 2026-11-27 指令
+  - **验证**：字典行数 ≥ 270；`region_dict` 唯一约束生效；对数据集全量城市做命中检查，命中率 100%
+  - **完成判据**：城市→省映射无歧义；字典只增不改（INV-06）
+  - **来源**：`db-design.md#TABLE-38`、`spec.md#AC-27`
+
+- [ ] **T076** `[AC-01]` `[Phase 3]` `[Size: M]` `[非TDD]` 将智联招聘 2024 数据集（13,464 行 × 19 列）登记来源、建立导入批次并全量入库，形成首期数据基线。
+  - **文件**：`deploy/seed/zhilian-2024-postings.csv`、`docs/samples/zhilian-mapping.md`
+  - **依赖**：T005、T075
+  - **验证**：13,464 行全部落 `job_posting`；企业 1,931 家、岗位 8,769 种；6 个全空列以 NULL 入库并计入质量台账；`import_batch` 有来源与批次号
+  - **完成判据**：溯源可查（INV-01）；重复导入命中 AC-23 幂等；按省/市与发布年份可出数
+  - **来源**：`spec.md#REQ-01, AC-01, AC-27`、智联招聘 2024 数据集、用户 2026-11-30 指令
+
+- [ ] **T077** `[AC-27]` `[Phase 3]` `[Size: M]` 编写数据集导入验收测试：13,464 行全量落库、`dedupe_key` 唯一、HTML 标签残留 0、城市映射 100%、重复导入新增 0 行。
+  - **文件**：`backend/data-service/src/test/java/cn/njuit/data/ingest/DatasetLoadTest.java`
+  - **依赖**：T075、T076
+  - **验证**：`mvn -q -pl data-service -am test -Dtest=DatasetLoadTest` 通过；断言 COUNT(*)=13,464 与去重后组合 11,901
+  - **完成判据**：覆盖 AC-27 全部 Then 条件
+  - **来源**：`spec.md#AC-27`
+
+- [ ] **T078** `[AC-27]` `[Phase 3]` `[Size: M]` 实现导入清洗管道并通过 T077：HTML 去标签、学历/经验/薪资归一、`dedupe_key` 生成、行级错误隔离。
+  - **文件**：`backend/data-service/src/main/java/cn/njuit/data/application/ingest/DatasetImporter.java`、`backend/data-service/src/main/java/cn/njuit/data/application/ingest/FieldNormalizer.java`
+  - **依赖**：T077
+  - **验证**：`mvn -q -pl data-service -am test` 全绿；幂等重跑新增 0 行
+  - **完成判据**：清洗规则写入 `docs/samples/zhilian-mapping.md`，与 AC-27 一致
+  - **来源**：`spec.md#AC-27`、`db-design.md#6.1-B`
 
 ## 9. 追溯矩阵
 
@@ -604,17 +625,18 @@
 | AC-24 | T069 | T070 |
 | AC-25 | T071 | T072 |
 | AC-26 | T073 | T074 |
+| AC-27 | T077 | T075, T078 |
 
 ### 表 → 迁移任务
 
 | schema / 表 | 迁移任务 | 服务 |
 |---|---|---|
 | data_db：TABLE-01..05（V1） | T004 | data-service |
-| data_db：TABLE-06..10、13..14、27..30（V2） | T005 | data-service |
+| data_db：TABLE-06..10、13..14、27..30、38（V2） | T005 | data-service |
 | ai_db：TABLE-11..12、15..20（V3） | T006 | ai-service |
 | curriculum_db：TABLE-21..26（V4） | T007 | curriculum-service |
 | system_db：TABLE-31..36（V5）、TABLE-37（V6） | T008 | system-service |
-| 全库 37 表校验 | T008（MigrationConstraintTest） | common（测试） |
+| 全库 38 表校验 | T008（MigrationConstraintTest） | common（测试） |
 
 ## 10. 后续 / 待确认任务（不进入当前执行）
 
@@ -634,8 +656,8 @@
 - [x] 无 `[Size: L]`；最大为 M
 - [x] 依赖无环：Phase N 只依赖同 Phase 前序或更早 Phase
 - [x] 文件路径均为相对项目根目录的完整路径
-- [x] 26 条 AC 全部有测试任务覆盖（见 §9）
+- [x] 27 条 AC 全部有测试任务覆盖（见 §9）
 - [x] 7 个 Phase 与 M1–M6 有明确映射（见 §1）
-- [x] 37 张表全部有迁移任务（见 §9）
+- [x] 38 张表全部有迁移任务（见 §9）
 - [x] 后续项未混入当前任务（见 §10）
-- [x] 共 75 条任务（T001–T075），T075 为样本数据入库
+- [x] 共 78 条任务（T001–T078），T075–T078 为智联数据集字典、入库与验收
