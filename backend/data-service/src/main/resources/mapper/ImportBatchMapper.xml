@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Implements: [T023][TABLE-02] -->
+<mapper namespace="cn.njuit.data.persistence.ImportBatchMapper">
+
+    <insert id="insert" parameterType="cn.njuit.data.persistence.ImportBatchRecord"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO import_batch (batch_no, source_id, import_mode, file_name, file_hash,
+                                  total_rows, success_rows, failed_rows, status, operator_id)
+        VALUES (#{batchNo}, #{sourceId}, #{importMode}, #{fileName}, #{fileHash},
+                #{totalRows}, #{successRows}, #{failedRows}, #{status}, #{operatorId})
+    </insert>
+
+    <select id="findById" resultType="cn.njuit.data.persistence.ImportBatchRecord">
+        SELECT id,
+               batch_no,
+               source_id,
+               import_mode,
+               file_name,
+               file_hash,
+               total_rows,
+               success_rows,
+               failed_rows,
+               status,
+               reject_reason,
+               operator_id
+          FROM import_batch
+         WHERE id = #{id}
+    </select>
+
+    <update id="updateResult">
+        UPDATE import_batch
+           SET status = #{status},
+               success_rows = #{successRows},
+               failed_rows = #{failedRows},
+               reject_reason = #{rejectReason}
+         WHERE id = #{id}
+    </update>
+</mapper>

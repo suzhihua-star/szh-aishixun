@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Implements: [T023][TABLE-01] -->
+<mapper namespace="cn.njuit.data.persistence.DataSourceMapper">
+
+    <select id="findByCode" resultType="cn.njuit.data.persistence.SourceRecord">
+        SELECT id,
+               source_code,
+               source_name,
+               source_type,
+               authorized,
+               authorization_date,
+               status,
+               compliance_note
+          FROM data_source
+         WHERE source_code = #{code}
+    </select>
+
+    <select id="findAll" resultType="cn.njuit.data.persistence.SourceRecord">
+        SELECT id,
+               source_code,
+               source_name,
+               source_type,
+               authorized,
+               authorization_date,
+               status,
+               compliance_note
+          FROM data_source
+         ORDER BY id
+    </select>
+
+    <insert id="insert" parameterType="cn.njuit.data.persistence.SourceRecord"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO data_source (source_code, source_name, source_type, authorized, status, compliance_note)
+        VALUES (#{sourceCode}, #{sourceName}, #{sourceType}, #{authorized}, #{status}, #{complianceNote})
+    </insert>
+
+    <update id="authorize">
+        UPDATE data_source
+           SET authorized = 1,
+               authorization_doc = #{doc},
+               authorization_date = #{validFrom},
+               authorized_by = #{authorizedBy}
+         WHERE id = #{id}
+    </update>
+
+    <select id="findById" resultType="cn.njuit.data.persistence.SourceRecord">
+        SELECT id,
+               source_code,
+               source_name,
+               source_type,
+               authorized,
+               authorization_date,
+               status,
+               compliance_note
+          FROM data_source
+         WHERE id = #{id}
+    </select>
+</mapper>

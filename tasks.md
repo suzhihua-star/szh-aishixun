@@ -33,63 +33,63 @@
 
 ## 2. Phase 1 — 基础骨架与公共约束
 
-- [ ] **T001** `[ARCH-D1]` `[Phase 1]` `[Size: S]` `[非TDD]` 建立后端父 POM（多模块聚合）与 Java 8 编译基线，统一声明依赖版本。
+- [x] **T001** `[ARCH-D1]` `[Phase 1]` `[Size: S]` `[非TDD]` 建立后端父 POM（多模块聚合）与 Java 8 编译基线，统一声明依赖版本。
   - **文件**：`backend/pom.xml`
   - **依赖**：无
   - **验证**：`mvn -q -N validate` 退出码 0；`mvn -q -N help:evaluate -Dexpression=project.packaging -q -DforceStdout` 输出 `pom`；`mvn -q -N help:evaluate -Dexpression=maven.compiler.source -q -DforceStdout` 输出 `1.8`
   - **完成判据**：modules 含 `common`、`gateway`、`system-service`、`data-service`、`ai-service`、`curriculum-service`、`contract-test`；dependencyManagement 固定 Boot 2.7.18、SCA 2021.0.5.0、MyBatis 3.5.13、Flyway 9、EasyExcel 3.3.5、Testcontainers 1.19，与 `constitution.md` 技术基线逐项一致
   - **来源**：`plan.md#2 服务划分`、`constitution.md#技术基线`
 
-- [ ] **T002** `[ARCH-D1]` `[Phase 1]` `[Size: M]` `[非TDD]` 建立 `common` 公共模块：统一响应、错误码、TraceId、审计客户端接口、幂等注解、通用值对象。
+- [x] **T002** `[ARCH-D1]` `[Phase 1]` `[Size: M]` `[非TDD]` 建立 `common` 公共模块：统一响应、错误码、TraceId、审计客户端接口、幂等注解、通用值对象。
   - **文件**：`backend/common/pom.xml`、`backend/common/src/main/java/cn/njuit/common/web/ApiResponse.java`、`backend/common/src/main/java/cn/njuit/common/web/ErrorCode.java`、`backend/common/src/main/java/cn/njuit/common/web/GlobalExceptionHandler.java`、`backend/common/src/main/java/cn/njuit/common/web/TraceIdFilter.java`、`backend/common/src/main/java/cn/njuit/common/audit/AuditClient.java`、`backend/common/src/main/java/cn/njuit/common/idempotency/Idempotent.java`、`backend/common/src/main/java/cn/njuit/common/domain/RegionCode.java`
   - **依赖**：T001
   - **验证**：`mvn -q -pl common -am test` 通过；构造不存在路径请求，错误体为 `{code,message,data,traceId}`；请求未带 `X-Trace-Id` 时自动生成并在响应头回写
   - **完成判据**：5 项能力可被 5 个服务复用；`common` 不依赖任何业务服务模块
   - **来源**：`plan.md#2 服务划分`、`docs/api-contract.md#3 错误码`
 
-- [ ] **T003** `[ARCH-D1]` `[Phase 1]` `[Size: M]` `[非TDD]` 建立 `gateway` 骨架：路由、JWT 验签、TraceId 透传、限流。
+- [x] **T003** `[ARCH-D1]` `[Phase 1]` `[Size: M]` `[非TDD]` 建立 `gateway` 骨架：路由、JWT 验签、TraceId 透传、限流。
   - **文件**：`backend/gateway/pom.xml`、`backend/gateway/src/main/java/cn/njuit/gateway/GatewayApplication.java`、`backend/gateway/src/main/java/cn/njuit/gateway/config/RouteConfig.java`、`backend/gateway/src/main/java/cn/njuit/gateway/filter/JwtAuthFilter.java`、`backend/gateway/src/main/java/cn/njuit/gateway/filter/TraceIdRelayFilter.java`、`backend/gateway/src/main/resources/application.yml`
   - **依赖**：T002
   - **验证**：8080 启动且 `/actuator/health` 为 `UP`；无 token 访问 `/api/v1/records` 返回 401 统一错误体；带 token 时转发至 `data-service` 且 `X-Trace-Id` 原样透传
   - **完成判据**：路由前缀与 `docs/api-contract.md#1` 一致（`/records`、`/skills`、`/sources`、`/batches`、`/stats`、`/proposals`→data；`/extract`、`/forecast`、`/alerts`→ai；`/courses`、`/cases`→curriculum；`/auth`、`/users`、`/audit`、`/reviews`→system）
   - **来源**：`plan.md#2 服务划分`、`docs/api-contract.md#1`
 
-- [ ] **T004** `[ARCH-D2]` `[TABLE-01]`–`[TABLE-05]` `[Phase 1]` `[Size: M]` `[非TDD]` 编写 `data-service` V1 迁移：数据源、批次、企业、岗位、招聘需求。
+- [x] **T004** `[ARCH-D2]` `[TABLE-01]`–`[TABLE-05]` `[Phase 1]` `[Size: M]` `[非TDD]` 编写 `data-service` V1 迁移：数据源、批次、企业、岗位、招聘需求。
   - **文件**：`backend/data-service/src/main/resources/db/migration/V1__source_masterdata.sql`
   - **依赖**：T001
   - **验证**：`data_db` 空库执行迁移成功；缺 `source_id` 的企业被 `CONSTRAINT-03` 拒绝；重复 `source_code` 被 `CONSTRAINT-14` 拒绝；`INDEX-01`–`INDEX-09` 存在
   - **完成判据**：5 张表与 `db-design.md#TABLE-01..05` 逐字段一致，含批次 `file_hash` 列（INV-08）
   - **来源**：`db-design.md#TABLE-01..05`、`db-design.md#4.1`
 
-- [ ] **T005** `[ARCH-D2]` `[TABLE-06]`–`[TABLE-10]`、`[TABLE-13]`–`[TABLE-14]`、`[TABLE-27]`–`[TABLE-30]` `[Phase 1]` `[Size: M]` `[非TDD]` 编写 `data-service` V2 迁移：技能、别名、岗位技能要求、版本、质量问题、统计快照/结果、调整建议与依据/评审/项目。
+- [x] **T005** `[ARCH-D2]` `[TABLE-06]`–`[TABLE-10]`、`[TABLE-13]`–`[TABLE-14]`、`[TABLE-27]`–`[TABLE-30]` `[Phase 1]` `[Size: M]` `[非TDD]` 编写 `data-service` V2 迁移：技能、别名、岗位技能要求、版本、质量问题、统计快照/结果、调整建议与依据/评审/项目。
   - **文件**：`backend/data-service/src/main/resources/db/migration/V2__skill_analysis_proposal.sql`
   - **依赖**：T004
   - **验证**：迁移成功；`job_skill.stat_eligible` 为生成列且随 `review_status` 变化；`CONSTRAINT-17/18/26` 生效
   - **完成判据**：13 张表与 `db-design.md` 对应章节一致；`import_batch(source_id, file_hash)` 唯一键就位（INV-08）
   - **来源**：`db-design.md#6.1`、`db-design.md#4.1`
 
-- [ ] **T006** `[ARCH-D2]` `[TABLE-11]`–`[TABLE-12]`、`[TABLE-15]`–`[TABLE-20]` `[Phase 1]` `[Size: M]` `[非TDD]` 编写 `ai-service` V3 迁移：抽取任务/结果、预测模型/快照/输入序列/结果/预警/评估。
+- [x] **T006** `[ARCH-D2]` `[TABLE-11]`–`[TABLE-12]`、`[TABLE-15]`–`[TABLE-20]` `[Phase 1]` `[Size: M]` `[非TDD]` 编写 `ai-service` V3 迁移：抽取任务/结果、预测模型/快照/输入序列/结果/预警/评估。
   - **文件**：`backend/ai-service/src/main/resources/db/migration/V3__extract_forecast.sql`
   - **依赖**：T001
   - **验证**：迁移成功；`CONSTRAINT-24` 拒绝 `value` 超出区间；`CONSTRAINT-25` 拒绝 `horizon_years=0`
   - **完成判据**：8 张表与 `db-design.md` 一致；跨 schema 引用列不建外键
   - **来源**：`db-design.md#6.1`、`db-design.md#4.1`
 
-- [ ] **T007** `[ARCH-D2]` `[TABLE-21]`–`[TABLE-26]` `[Phase 1]` `[Size: M]` `[非TDD]` 编写 `curriculum-service` V4 迁移：课程、知识点、课程-知识点、技能-知识点、案例资源及关联。
+- [x] **T007** `[ARCH-D2]` `[TABLE-21]`–`[TABLE-26]` `[Phase 1]` `[Size: M]` `[非TDD]` 编写 `curriculum-service` V4 迁移：课程、知识点、课程-知识点、技能-知识点、案例资源及关联。
   - **文件**：`backend/curriculum-service/src/main/resources/db/migration/V4__curriculum.sql`
   - **依赖**：T001
   - **验证**：迁移成功；`CONSTRAINT-11` 外键生效；`INDEX-38` 按待确认不创建（TBD-04）
   - **完成判据**：6 张表与 `db-design.md` 一致
   - **来源**：`db-design.md#6.1`、`db-design.md#4.1`
 
-- [ ] **T008** `[ARCH-D2]` `[TABLE-31]`–`[TABLE-37]` `[Phase 1]` `[Size: M]` 编写 `system-service` V5/V6 迁移与全库迁移校验测试（Testcontainers 起 4 个 schema）。
-  - **文件**：`backend/system-service/src/main/resources/db/migration/V5__system_audit.sql`、`backend/system-service/src/main/resources/db/migration/V6__review_request.sql`、`backend/common/src/test/java/cn/njuit/common/migration/MigrationConstraintTest.java`
+- [x] **T008** `[ARCH-D2]` `[TABLE-31]`–`[TABLE-37]` `[Phase 1]` `[Size: M]` 编写 `system-service` V5/V6 迁移与全库迁移校验测试（Testcontainers 起 4 个 schema）。
+  - **文件**：`backend/system-service/src/main/resources/db/migration/V5__system_core.sql`、`backend/system-service/src/main/resources/db/migration/V6__review_request.sql`、`backend/system-service/src/test/java/cn/njuit/system/migration/MigrationConstraintTest.java`（实现落在 system-service，因测试依赖 Flyway 与 Testcontainers，common 模块不引入这两项；V5 文件名取 `system_core`，内容含角色与审计两部分）
   - **依赖**：T004–T007
   - **验证**：4 个 schema 全量重放成功；对 `audit_log` UPDATE/DELETE 被 `CONSTRAINT-28` 以 SQLSTATE 45000 拒绝；`record_version` 改删被 `CONSTRAINT-29` 拒绝；`ck_review_not_self`（CONSTRAINT-33）拒绝发起人自审
   - **完成判据**：38 张表全部被断言存在；触发器与复核约束各有反例断言
   - **来源**：`db-design.md#7 完整性约束`、`plan.md#5 测试与验收`
 
-- [ ] **T009** `[ARCH-D1]` `[Phase 1]` `[Size: S]` `[非TDD]` 建立前端脚手架（依赖、构建、路由、入口、Axios 客户端骨架）。
+- [x] **T009** `[ARCH-D1]` `[Phase 1]` `[Size: S]` `[非TDD]` 建立前端脚手架（依赖、构建、路由、入口、Axios 客户端骨架）。
   - **文件**：`frontend/package.json`、`frontend/vite.config.ts`、`frontend/tsconfig.json`、`frontend/src/main.ts`、`frontend/src/router/index.ts`、`frontend/src/api/client.ts`
   - **依赖**：无 `[P]`
   - **验证**：`pnpm install && pnpm build` 通过；`/api` 代理指向 gateway 8080
@@ -98,84 +98,84 @@
 
 ## 3. Phase 2 — 领域模型与领域测试
 
-- [ ] **T010** `[AC-02]` `[Phase 2]` `[Size: S]` 编写来源授权准入规则的单元测试（已授权/未授权/授权过期/失效）。
+- [x] **T010** `[AC-02]` `[Phase 2]` `[Size: S]` 编写来源授权准入规则的单元测试（已授权/未授权/授权过期/失效）。
   - **文件**：`backend/data-service/src/test/java/cn/njuit/data/domain/ingest/SourceAuthorizationPolicyTest.java`
   - **依赖**：T002
   - **验证**：4 条用例各自断言拒绝/放行与错误码 `SOURCE_NOT_AUTHORIZED`
   - **完成判据**：覆盖 AC-02 的「不产生正式数据」前置条件（策略返回拒绝原因）
   - **来源**：`spec.md#REQ-01, AC-02`、`plan.md#4 事务`
 
-- [ ] **T011** `[AC-02]` `[Phase 2]` `[Size: S]` 实现 `SourceAuthorizationPolicy` 通过 T010。
+- [x] **T011** `[AC-02]` `[Phase 2]` `[Size: S]` 实现 `SourceAuthorizationPolicy` 通过 T010。
   - **文件**：`backend/data-service/src/main/java/cn/njuit/data/domain/ingest/SourceAuthorizationPolicy.java`、`backend/data-service/src/main/java/cn/njuit/data/domain/ingest/DataSource.java`
   - **依赖**：T010
   - **验证**：`mvn -q -Dtest=SourceAuthorizationPolicyTest test` 通过
   - **完成判据**：策略为纯领域类，不依赖 Spring/JDBC；判定输入仅为来源状态与有效期
   - **来源**：`spec.md#AC-02`、`plan.md#2 依赖规则`
 
-- [ ] **T012** `[AC-03]` `[AC-04]` `[Phase 2]` `[Size: S]` 编写去重键与缺失字段策略的单元测试（同源匹配、跨源不合并、技能要求缺失、文本过短）。
+- [x] **T012** `[AC-03]` `[AC-04]` `[Phase 2]` `[Size: S]` 编写去重键与缺失字段策略的单元测试（同源匹配、跨源不合并、技能要求缺失、文本过短）。
   - **文件**：`backend/data-service/src/test/java/cn/njuit/data/domain/ingest/DedupAndMissingPolicyTest.java`
   - **依赖**：T002
   - **验证**：至少 5 条用例；断言去重键命中/未命中与「待补全」标记
   - **完成判据**：覆盖 AC-03 的合并判定与 AC-04 的排除统计标记
   - **来源**：`spec.md#REQ-02, AC-03, AC-04`、`db-design.md#TABLE-08`
 
-- [ ] **T013** `[AC-03]` `[AC-04]` `[Phase 2]` `[Size: M]` 实现 `DedupPolicy` 与 `MissingFieldPolicy` 通过 T012。
+- [x] **T013** `[AC-03]` `[AC-04]` `[Phase 2]` `[Size: M]` 实现 `DedupPolicy` 与 `MissingFieldPolicy` 通过 T012。
   - **文件**：`backend/data-service/src/main/java/cn/njuit/data/domain/ingest/DedupPolicy.java`、`backend/data-service/src/main/java/cn/njuit/data/domain/ingest/MissingFieldPolicy.java`、`backend/data-service/src/main/java/cn/njuit/data/domain/masterdata/RecordMerger.java`
   - **依赖**：T012
   - **验证**：T012 全绿
   - **完成判据**：去重键与 `db-design.md#CONSTRAINT-16/18` 一致；合并只返回变更集，不直接落库
   - **来源**：`spec.md#AC-03, AC-04`、`db-design.md#INDEX-07/13`
 
-- [ ] **T014** `[AC-07]` `[AC-09]` `[Phase 2]` `[Size: S]` 编写字段分级与生效策略测试（关键字段未复核、低风险达阈值、低风险未达阈值、人工复核优先于置信度）。
+- [x] **T014** `[AC-07]` `[AC-09]` `[Phase 2]` `[Size: S]` 编写字段分级与生效策略测试（关键字段未复核、低风险达阈值、低风险未达阈值、人工复核优先于置信度）。
   - **文件**：`backend/ai-service/src/test/java/cn/njuit/ai/domain/extract/EligibilityPolicyTest.java`
   - **依赖**：T002
   - **验证**：表驱动 5 条用例，断言 `stat_eligible` 真值
   - **完成判据**：覆盖 AC-07 分级输出与 AC-09 置信度/模型版本记录要求
   - **来源**：`spec.md#REQ-04, AC-07, AC-09`、`db-design.md#CONSTRAINT-26`
 
-- [ ] **T015** `[AC-07]` `[AC-09]` `[Phase 2]` `[Size: M]` 实现 `FieldRiskClassifier` 与 `EligibilityPolicy` 通过 T014。
+- [x] **T015** `[AC-07]` `[AC-09]` `[Phase 2]` `[Size: M]` 实现 `FieldRiskClassifier` 与 `EligibilityPolicy` 通过 T014。
   - **文件**：`backend/ai-service/src/main/java/cn/njuit/ai/domain/extract/FieldRiskClassifier.java`、`backend/ai-service/src/main/java/cn/njuit/ai/domain/extract/EligibilityPolicy.java`、`backend/ai-service/src/main/java/cn/njuit/ai/domain/extract/RiskLevel.java`
   - **依赖**：T014
   - **验证**：T014 全绿
   - **完成判据**：分级清单从配置读取（TBD-05 未定），阈值来自配置（TBD-06）
   - **来源**：`spec.md#AC-07, AC-09`、`plan.md#1 B4/B5`
 
-- [ ] **T016** `[AC-13]` `[AC-14]` `[Phase 2]` `[Size: S]` 编写预测门禁与结果构造测试（样本充足、样本不足、区间包含点值、方法说明缺失）。
+- [x] **T016** `[AC-13]` `[AC-14]` `[Phase 2]` `[Size: S]` 编写预测门禁与结果构造测试（样本充足、样本不足、区间包含点值、方法说明缺失）。
   - **文件**：`backend/ai-service/src/test/java/cn/njuit/ai/domain/forecast/ForecastGateTest.java`
   - **依赖**：T002
   - **验证**：断言样本不足时返回 `INSUFFICIENT_SAMPLE` 且不产出确定性数值
   - **完成判据**：覆盖 AC-13 输出完整性约束与 AC-14 数据不足处理
   - **来源**：`spec.md#REQ-07, AC-13, AC-14`、`db-design.md#CONSTRAINT-24`
 
-- [ ] **T017** `[AC-13]` `[AC-14]` `[Phase 2]` `[Size: M]` 实现 `ForecastGate` 与 `ForecastResultFactory` 通过 T016。
+- [x] **T017** `[AC-13]` `[AC-14]` `[Phase 2]` `[Size: M]` 实现 `ForecastGate` 与 `ForecastResultFactory` 通过 T016。
   - **文件**：`backend/ai-service/src/main/java/cn/njuit/ai/domain/forecast/ForecastGate.java`、`backend/ai-service/src/main/java/cn/njuit/ai/domain/forecast/ForecastResultFactory.java`、`backend/common/src/main/java/cn/njuit/common/domain/ForecastHorizon.java`
   - **依赖**：T016
   - **验证**：T016 全绿
   - **完成判据**：区间校验在构造时即触发（fail-fast），不依赖数据库 CHECK 兜底
   - **来源**：`spec.md#AC-13, AC-14`、`plan.md#4 Fail-Fast`
 
-- [ ] **T018** `[AC-15]` `[AC-18]` `[Phase 2]` `[Size: S]` 编写预警解释字段与建议依据链校验的测试（对象/方向/幅度/依据、≥4 项、依据为空）。
+- [x] **T018** `[AC-15]` `[AC-18]` `[Phase 2]` `[Size: S]` 编写预警解释字段与建议依据链校验的测试（对象/方向/幅度/依据、≥4 项、依据为空）。
   - **文件**：`backend/data-service/src/test/java/cn/njuit/data/domain/proposal/TraceabilityTest.java`
   - **依赖**：T002
   - **验证**：断言预警四要素齐全、建议不足 4 项或依据为空时拒绝发布
   - **完成判据**：覆盖 AC-15 可解释与 AC-18 可追溯
   - **来源**：`spec.md#REQ-08, REQ-11, AC-15, AC-18`
 
-- [ ] **T019** `[AC-15]` `[AC-18]` `[Phase 2]` `[Size: M]` 实现 `AlertFactory` 与 `ProposalTraceabilityChecker` 通过 T018。
+- [x] **T019** `[AC-15]` `[AC-18]` `[Phase 2]` `[Size: M]` 实现 `AlertFactory` 与 `ProposalTraceabilityChecker` 通过 T018。
   - **文件**：`backend/ai-service/src/main/java/cn/njuit/ai/domain/forecast/AlertFactory.java`、`backend/data-service/src/main/java/cn/njuit/data/domain/proposal/ProposalTraceabilityChecker.java`
   - **依赖**：T018
   - **验证**：T018 全绿
   - **完成判据**：依据链要求至少关联 1 条统计或预测结果，且引用可解析
   - **来源**：`spec.md#AC-15, AC-18`、`db-design.md#TABLE-28`
 
-- [ ] **T020** `[AC-12]` `[Phase 2]` `[Size: S]` 编写值对象与区域目录测试（区域编码合法性、年度格式、置信度边界 0/1）。
+- [x] **T020** `[AC-12]` `[Phase 2]` `[Size: S]` 编写值对象与区域目录测试（区域编码合法性、年度格式、置信度边界 0/1）。
   - **文件**：`backend/common/src/test/java/cn/njuit/common/domain/common/ValueObjectTest.java`
   - **依赖**：T002
   - **验证**：非法区域码、非法年度、置信度 -0.1 / 1.1 均被拒绝
   - **完成判据**：值对象不可变且构造即校验
   - **来源**：`spec.md#AC-12`、`plan.md#2 关键抽象`
 
-- [ ] **T021** `[AC-12]` `[Phase 2]` `[Size: S]` 实现 `RegionCode`、`AcademicYear`、`Confidence` 与 `RegionCatalog` 通过 T020。
+- [x] **T021** `[AC-12]` `[Phase 2]` `[Size: S]` 实现 `RegionCode`、`AcademicYear`、`Confidence` 与 `RegionCatalog` 通过 T020。
   - **文件**：`backend/common/src/main/java/cn/njuit/common/domain/RegionCode.java`、`backend/common/src/main/java/cn/njuit/common/domain/AcademicYear.java`、`backend/common/src/main/java/cn/njuit/common/domain/Confidence.java`、`backend/common/src/main/java/cn/njuit/common/domain/RegionCatalog.java`
   - **依赖**：T020
   - **验证**：T020 全绿
@@ -184,28 +184,28 @@
 
 ## 4. Phase 3 — 应用层与后端主链路
 
-- [ ] **T022** `[AC-01]` `[Phase 3]` `[Size: M]` 编写导入提交/校验/确认入库的集成测试（含未授权整批拒绝、非法记录整批回滚、半批不入库）。
+- [x] **T022** `[AC-01]` `[Phase 3]` `[Size: M]` 编写导入提交/校验/确认入库的集成测试（含未授权整批拒绝、非法记录整批回滚、半批不入库）。
   - **文件**：`backend/data-service/src/test/java/cn/njuit/data/ingest/ImportConfirmTest.java`
   - **依赖**：T011, T013, T003
   - **验证**：`mvn -q -Dtest=ImportConfirmTest test` 全绿；断言批次、追溯字段、无半成品数据
   - **完成判据**：AC-01 三条追溯字段（来源/批次/时间/操作人）均有断言
   - **来源**：`spec.md#REQ-01, AC-01`、`db-design.md#TABLE-02`
 
-- [ ] **T023** `[AC-01]` `[Phase 3]` `[Size: M]` 实现来源与导入的 Controller、应用服务与 Mapper 通过 T022。
+- [x] **T023** `[AC-01]` `[Phase 3]` `[Size: M]` 实现来源与导入的 Controller、应用服务与 Mapper 通过 T022。
   - **文件**：`backend/data-service/src/main/java/cn/njuit/data/interfaces/web/SourceController.java`、`backend/data-service/src/main/java/cn/njuit/data/interfaces/web/ImportController.java`、`backend/data-service/src/main/java/cn/njuit/data/application/ingest/IngestApplicationService.java`、`backend/data-service/src/main/java/cn/njuit/data/persistence/DataSourceMapper.java`、`backend/data-service/src/main/resources/mapper/DataSourceMapper.xml`、`backend/data-service/src/main/java/cn/njuit/data/persistence/ImportBatchMapper.java`、`backend/data-service/src/main/resources/mapper/ImportBatchMapper.xml`
   - **依赖**：T022
   - **验证**：T022 全绿；`/api/v1/imports` 契约与 `docs/api-contract.md#2` 一致
   - **完成判据**：事务边界在应用服务层；Mapper 无自提交
   - **来源**：`spec.md#AC-01`、`plan.md#2 依赖规则`、`docs/api-contract.md#2`
 
-- [ ] **T024** `[AC-05]` `[AC-06]` `[Phase 3]` `[Size: M]` 编写单条溯源查询与覆盖新版本的集成测试。
+- [x] **T024** `[AC-05]` `[AC-06]` `[Phase 3]` `[Size: M]` 编写单条溯源查询与覆盖新版本的集成测试。
   - **文件**：`backend/data-service/src/test/java/cn/njuit/data/masterdata/TraceAndVersionTest.java`
   - **依赖**：T023
   - **验证**：断言详情返回来源/批次/时间/操作人；覆盖后旧版本可查、当前版本唯一
   - **完成判据**：`record_version` 只追加（更新被拒）亦有断言
   - **来源**：`spec.md#REQ-03, AC-05, AC-06`、`db-design.md#TABLE-09`
 
-- [ ] **T025** `[AC-05]` `[AC-06]` `[Phase 3]` `[Size: M]` 实现溯源查询、版本链与覆盖写入通过 T024。
+- [x] **T025** `[AC-05]` `[AC-06]` `[Phase 3]` `[Size: M]` 实现溯源查询、版本链与覆盖写入通过 T024。
   - **文件**：`backend/data-service/src/main/java/cn/njuit/data/application/masterdata/RecordQueryService.java`、`backend/data-service/src/main/java/cn/njuit/data/application/masterdata/RecordVersionService.java`、`backend/data-service/src/main/java/cn/njuit/data/interfaces/web/RecordController.java`、`backend/data-service/src/main/java/cn/njuit/data/persistence/RecordVersionMapper.java`、`backend/data-service/src/main/resources/mapper/RecordVersionMapper.xml`
   - **依赖**：T024
   - **验证**：T024 全绿

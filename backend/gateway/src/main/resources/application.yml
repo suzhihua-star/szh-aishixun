@@ -1,0 +1,33 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: gateway
+
+services:
+  system-uri: ${SYSTEM_SERVICE_URI:http://localhost:8081}
+  data-uri: ${DATA_SERVICE_URI:http://localhost:8082}
+  ai-uri: ${AI_SERVICE_URI:http://localhost:8083}
+  curriculum-uri: ${CURRICULUM_SERVICE_URI:http://localhost:8084}
+
+jwt:
+  # 生产环境由环境变量注入；本地默认值仅供开发，长度须 >= 32 字节
+  secret: ${JWT_SECRET:industry-platform-local-dev-secret-2026}
+
+gateway:
+  rate-limit:
+    per-minute: ${GATEWAY_RATE_LIMIT:600}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level [%X{traceId:-}] %logger{36} - %msg%n"
