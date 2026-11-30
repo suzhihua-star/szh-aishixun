@@ -1,0 +1,189 @@
+package cn.njuit.ai.application.extract;
+
+import cn.njuit.ai.domain.extract.EligibilityDecision;
+import cn.njuit.ai.domain.extract.EligibilityPolicy;
+import cn.njuit.ai.domain.extract.ExtractionReviewStatus;
+import cn.njuit.ai.domain.extract.RiskLevel;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.jdbc.support.KeyHolder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.sql.PreparedStatement;
+import java.sql.Statement;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+
+/**
+ * 抽取任务的排队、原子领取与结果写入（AC-08、INV-04）。
+ *
+ * <p>实现来源：T029。
+ *
+ * <p>并发边界：领取用「先查后条件更新」的 CAS，只有把 QUEUED 改成 RUNNING 的那个
+ * Worker 才能处理该任务，其他 Worker 拿到空并继续轮询。
+ */
+@Service
+public class ExtractTaskService {
+
+    private static final DateTimeFormatter TASK_NO_FORMAT = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
+    private static final AtomicInteger SEQ = new AtomicInteger();
+
+    /** 与 constitution P4 一致的自动生效阈值。 */
+    private static final double AUTO_APPROVE_THRESHOLD = 0.80;
+
+    private final JdbcTemplate jdbcTemplate;
+    private final ObjectMapper objectMapper;
+    private final EligibilityPolicy eligibilityPolicy = new EligibilityPolicy(AUTO_APPROVE_THRESHOLD);
+
+    public ExtractTaskService(JdbcTemplate jdbcTemplate, ObjectMapper objectMapper) {
+        this.jdbcTemplate = jdbcTemplate;
+        this.objectMapper = objectMapper;
+    }
+
+    /** 入队一次抽取，target_scope 记录本次覆盖的岗位范围。 */
+    @Transactional
+    public long enqueue(List<Long> jobIds, String modelVersion, long operatorId) {
+        if (jobIds == null || jobIds.isEmpty()) {
+            throw new IllegalArgumentException("抽取范围不能为空");
+        }
+        String taskNo = "TSK" + LocalDateTime.now().format(TASK_NO_FORMAT)
+                + String.format("%04d", Integer.valueOf(SEQ.incrementAndGet() % 10000));
+        Map<String, Object> scope = new LinkedHashMap<String, Object>();
+        scope.put("jobIds", jobIds);
+
+        KeyHolder keyHolder = new GeneratedKeyHolder();
+        jdbcTemplate.update(connection -> {
+            PreparedStatement ps = connection.prepareStatement(
+                    "INSERT INTO extract_task (task_no, task_type, target_scope, model_version, status,"
+                            + " total_count, processed_count, failed_count, operator_id)"
+                            + " VALUES (?, 'SKILL_EXTRACT', ?, ?, 'QUEUED', ?, 0, 0, ?)",
+                    Statement.RETURN_GENERATED_KEYS);
+            ps.setString(1, taskNo);
+            ps.setString(2, toJson(scope));
+            ps.setString(3, modelVersion);
+            ps.setInt(4, jobIds.size());
+            ps.setLong(5, operatorId);
+            return ps;
+        }, keyHolder);
+        Number key = keyHolder.getKey();
+        if (key == null) {
+            throw new IllegalStateException("抽取任务写入失败：未取得自增主键");
+        }
+        return key.longValue();
+    }
+
+    /** 原子领取一条排队任务；没有可领取任务时返回 null。 */
+    @Transactional
+    public Long claimNext() {
+        List<Long> candidates = jdbcTemplate.queryForList(
+                "SELECT id FROM extract_task WHERE status = 'QUEUED' ORDER BY id LIMIT 1", Long.class);
+        if (candidates.isEmpty()) {
+            return null;
+        }
+        Long taskId = candidates.get(0);
+        int updated = jdbcTemplate.update("UPDATE extract_task SET status = 'RUNNING',"
+                + " started_at = CURRENT_TIMESTAMP(3) WHERE id = ? AND status = 'QUEUED'", taskId);
+        return updated == 1 ? taskId : null;
+    }
+
+    /**
+     * 写入一条抽取结果，并根据字段风险与置信度决定复核状态（INV-04）。
+     */
+    @Transactional
+    public long recordResult(long taskId, long jobId, Long postingId, String candidateText, Long skillId,
+                             String candidateType, Double confidence, String fieldRisk,
+                             String modelVersion, long operatorId) {
+        RiskLevel risk = "LOW".equalsIgnoreCase(fieldRisk) ? RiskLevel.LOW : RiskLevel.KEY;
+        EligibilityDecision decision = eligibilityPolicy.decide(risk, confidence, modelVersion, false);
+        ExtractionReviewStatus reviewStatus = decision.reviewStatus();
+
+        KeyHolder keyHolder = new GeneratedKeyHolder();
+        jdbcTemplate.update(connection -> {
+            PreparedStatement ps = connection.prepareStatement(
+                    "INSERT INTO extract_result (task_id, job_id, posting_id, candidate_text, skill_id,"
+                            + " candidate_type, confidence, field_risk, review_status, model_version)"
+                            + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    Statement.RETURN_GENERATED_KEYS);
+            ps.setLong(1, taskId);
+            ps.setLong(2, jobId);
+            if (postingId == null) {
+                ps.setNull(3, java.sql.Types.BIGINT);
+            } else {
+                ps.setLong(3, postingId.longValue());
+            }
+            ps.setString(4, candidateText);
+            if (skillId == null) {
+                ps.setNull(5, java.sql.Types.BIGINT);
+            } else {
+                ps.setLong(5, skillId.longValue());
+            }
+            ps.setString(6, candidateType);
+            if (confidence == null) {
+                ps.setNull(7, java.sql.Types.DECIMAL);
+            } else {
+                ps.setDouble(7, confidence.doubleValue());
+            }
+            ps.setString(8, risk.name());
+            ps.setString(9, reviewStatus.name());
+            ps.setString(10, modelVersion);
+            return ps;
+        }, keyHolder);
+        Number key = keyHolder.getKey();
+        if (key == null) {
+            throw new IllegalStateException("抽取结果写入失败：未取得自增主键");
+        }
+        long resultId = key.longValue();
+
+        if (skillId != null) {
+            upsertJobSkill(jobId, skillId.longValue(), postingId, reviewStatus, confidence, risk, modelVersion);
+        }
+        jdbcTemplate.update("UPDATE extract_task SET processed_count = processed_count + 1"
+                + " WHERE id = ?", Long.valueOf(taskId));
+        return resultId;
+    }
+
+    /** 任务收尾：写入成功/失败计数与结束时间。 */
+    @Transactional
+    public void finish(long taskId, int processed, int failed) {
+        int updated = jdbcTemplate.update("UPDATE extract_task SET status = 'SUCCEEDED',"
+                        + " processed_count = ?, failed_count = ?, finished_at = CURRENT_TIMESTAMP(3)"
+                        + " WHERE id = ? AND status = 'RUNNING'",
+                Integer.valueOf(processed), Integer.valueOf(failed), Long.valueOf(taskId));
+        if (updated != 1) {
+            throw new IllegalArgumentException("任务不处于运行中，无法收尾：" + taskId);
+        }
+    }
+
+    private void upsertJobSkill(long jobId, long skillId, Long postingId, ExtractionReviewStatus reviewStatus,
+                                Double confidence, RiskLevel risk, String modelVersion) {
+        Integer existing = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM job_skill WHERE job_id = ? AND skill_id = ? AND posting_id <=> ?",
+                Integer.class, Long.valueOf(jobId), Long.valueOf(skillId), postingId);
+        if (existing != null && existing.intValue() > 0) {
+            jdbcTemplate.update("UPDATE job_skill SET review_status = ?, confidence = ?,"
+                            + " model_version = ?, field_risk = ? WHERE job_id = ? AND skill_id = ? AND posting_id <=> ?",
+                    reviewStatus.name(), confidence, modelVersion, risk.name(),
+                    Long.valueOf(jobId), Long.valueOf(skillId), postingId);
+            return;
+        }
+        jdbcTemplate.update("INSERT INTO job_skill (job_id, skill_id, posting_id, extract_source,"
+                        + " confidence, model_version, field_risk, review_status)"
+                        + " VALUES (?, ?, ?, 'AI', ?, ?, ?, ?)",
+                Long.valueOf(jobId), Long.valueOf(skillId), postingId, confidence, modelVersion,
+                risk.name(), reviewStatus.name());
+    }
+
+    private String toJson(Object value) {
+        try {
+            return objectMapper.writeValueAsString(value);
+        } catch (Exception ex) {
+            throw new IllegalStateException("任务范围序列化失败", ex);
+        }
+    }
+}

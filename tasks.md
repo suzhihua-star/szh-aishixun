@@ -226,15 +226,15 @@
   - **完成判据**：合并为单事务，引用迁移与版本记录同提交
   - **来源**：`spec.md#AC-10, AC-11`、`plan.md#4 事务表`
 
-- [ ] **T028** `[AC-08]` `[Phase 3]` `[Size: M]` 编写抽取任务领取、复核门禁与待复核不计统计的集成测试。
+- [x] **T028** `[AC-08]` `[Phase 3]` `[Size: M]` 编写抽取任务领取、复核门禁与待复核不计统计的集成测试。
   - **文件**：`backend/ai-service/src/test/java/cn/njuit/ai/extract/ExtractReviewTest.java`
   - **依赖**：T015, T023
   - **验证**：断言抽取任务原子领取、复核后 `stat_eligible` 翻转、待复核不进入热度查询
   - **完成判据**：AC-08 的「不进入正式技能统计」有端到端断言
   - **来源**：`spec.md#REQ-04, AC-08`、`db-design.md#INDEX-15/20`
 
-- [ ] **T029** `[AC-08]` `[Phase 3]` `[Size: M]` 实现抽取任务、复核队列与结果写入通过 T028。
-  - **文件**：`backend/ai-service/src/main/java/cn/njuit/ai/application/extract/ExtractTaskService.java`、`backend/ai-service/src/main/java/cn/njuit/ai/application/extract/ReviewService.java`、`backend/data-service/src/main/java/cn/njuit/data/interfaces/web/ExtractController.java`、`backend/ai-service/src/main/java/cn/njuit/ai/persistence/ExtractTaskMapper.java`、`backend/ai-service/src/main/resources/mapper/ExtractTaskMapper.xml`
+- [x] **T029** `[AC-08]` `[Phase 3]` `[Size: M]` 实现抽取任务、复核队列与结果写入通过 T028。
+  - **文件**：`backend/ai-service/src/main/java/cn/njuit/ai/application/extract/ExtractTaskService.java`、`backend/ai-service/src/main/java/cn/njuit/ai/application/extract/ReviewService.java`、`backend/ai-service/src/main/java/cn/njuit/ai/interfaces/web/ExtractController.java`（原卡写 data-service 路径；任务表在 ai_db，改由 ai-service 暴露接口，避免跨服务直连数据库）、`backend/ai-service/src/main/java/cn/njuit/ai/interfaces/web/AiExceptionHandler.java`；实现用 JdbcTemplate，未建 ExtractTaskMapper
   - **依赖**：T028
   - **验证**：T028 全绿
   - **完成判据**：任务领取用条件更新（CAS），并发仅一个 Worker 成功
