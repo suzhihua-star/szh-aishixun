@@ -240,7 +240,7 @@
   - **完成判据**：任务领取用条件更新（CAS），并发仅一个 Worker 成功
   - **来源**：`spec.md#AC-08`、`plan.md#1 D4`
 
-- [ ] **T030** `[ARCH-D5]` `[Phase 3]` `[Size: M]` 实现 `AiGateway` HTTP 适配器与单实例 Worker（超时、重试、失败转人工队列）。
+- [x] **T030** `[ARCH-D5]` `[Phase 3]` `[Size: M]` 实现 `AiGateway` HTTP 适配器与单实例 Worker（超时、重试、失败转人工队列）。
   - **文件**：`backend/ai-service/src/main/java/cn/njuit/ai/domain/ai/AiGateway.java`、`backend/ai-service/src/main/java/cn/njuit/ai/ai/HttpAiGatewayAdapter.java`、`backend/ai-service/src/main/java/cn/njuit/ai/application/extract/ExtractWorker.java`
   - **依赖**：T029
   - **验证**：用本地 stub 服务模拟超时与 500；断言任务置 `QUEUED`、`job_skill` 无写入、日志含 traceId
