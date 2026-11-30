@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.njuit.data.persistence.SkillMapper">
+
+    <select id="findById" resultType="cn.njuit.data.persistence.SkillRecord">
+        SELECT id, skill_code, skill_name, skill_type, status, merged_into_id, version_no
+        FROM skill
+        WHERE id = #{id}
+    </select>
+
+    <select id="findByName" resultType="cn.njuit.data.persistence.SkillRecord">
+        SELECT id, skill_code, skill_name, skill_type, status, merged_into_id, version_no
+        FROM skill
+        WHERE skill_name = #{name}
+    </select>
+
+    <update id="updateName">
+        UPDATE skill
+        SET skill_name = #{name}, version_no = #{versionNo}
+        WHERE id = #{id}
+    </update>
+
+    <update id="markMerged">
+        UPDATE skill
+        SET status = 'MERGED', merged_into_id = #{mergedIntoId}, version_no = #{versionNo}
+        WHERE id = #{id}
+    </update>
+
+    <select id="findAliasNames" resultType="java.lang.String">
+        SELECT alias_name FROM skill_alias WHERE skill_id = #{skillId} ORDER BY id
+    </select>
+
+    <select id="countAlias" resultType="int">
+        SELECT COUNT(*) FROM skill_alias WHERE skill_id = #{skillId} AND alias_name = #{aliasName}
+    </select>
+
+    <insert id="insertAlias">
+        INSERT INTO skill_alias (skill_id, alias_name, alias_type, merge_source, operator_id)
+        VALUES (#{skillId}, #{aliasName}, #{aliasType}, #{mergeSource}, #{operatorId})
+    </insert>
+
+    <insert id="insertAliasIgnore">
+        INSERT IGNORE INTO skill_alias (skill_id, alias_name, alias_type, merge_source, operator_id)
+        VALUES (#{skillId}, #{aliasName}, #{aliasType}, #{mergeSource}, #{operatorId})
+    </insert>
+
+    <delete id="deleteAliases">
+        DELETE FROM skill_alias WHERE skill_id = #{skillId}
+    </delete>
+
+</mapper>

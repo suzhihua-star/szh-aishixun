@@ -212,14 +212,14 @@
   - **完成判据**：覆盖走单事务；版本号由服务端生成，不接受客户端传入
   - **来源**：`spec.md#AC-05, AC-06`、`db-design.md#CONSTRAINT-19/29`
 
-- [ ] **T026** `[AC-10]` `[AC-11]` `[Phase 3]` `[Size: M]` 编写技能修正、同义合并与引用迁移的集成测试。
+- [x] **T026** `[AC-10]` `[AC-11]` `[Phase 3]` `[Size: M]` 编写技能修正、同义合并与引用迁移的集成测试。
   - **文件**：`backend/data-service/src/test/java/cn/njuit/data/masterdata/SkillMaintenanceTest.java`
   - **依赖**：T025
   - **验证**：断言修正留痕（历史值/修正人）、合并后引用统一、循环合并被拒
   - **完成判据**：AC-10 的重算触发与 AC-11 的映射同步均有断言
   - **来源**：`spec.md#REQ-05, AC-10, AC-11`、`db-design.md#INDEX-10/12`
 
-- [ ] **T027** `[AC-10]` `[AC-11]` `[Phase 3]` `[Size: M]` 实现技能修正、合并与别名维护通过 T026。
+- [x] **T027** `[AC-10]` `[AC-11]` `[Phase 3]` `[Size: M]` 实现技能修正、合并与别名维护通过 T026。
   - **文件**：`backend/data-service/src/main/java/cn/njuit/data/application/masterdata/SkillMaintenanceService.java`、`backend/data-service/src/main/java/cn/njuit/data/interfaces/web/SkillController.java`、`backend/data-service/src/main/java/cn/njuit/data/persistence/SkillMapper.java`、`backend/data-service/src/main/resources/mapper/SkillMapper.xml`
   - **依赖**：T026
   - **验证**：T026 全绿

@@ -20,4 +20,11 @@ public class DataExceptionHandler {
         ErrorCode code = ex.errorCode() == null ? ErrorCode.INTERNAL_ERROR : ex.errorCode();
         return ResponseEntity.status(code.httpStatus()).body(ApiResponse.error(code, ex.getMessage()));
     }
+
+    /** 业务校验失败（技能合并成环、别名重复、参数缺失等）。 */
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ApiResponse<Void>> handleIllegalArgument(IllegalArgumentException ex) {
+        return ResponseEntity.status(ErrorCode.INVALID_ARGUMENT.httpStatus())
+                .body(ApiResponse.error(ErrorCode.INVALID_ARGUMENT, ex.getMessage()));
+    }
 }
