@@ -377,21 +377,21 @@
 
 ## 6. Phase 5 — 前端页面与交互
 
-- [ ] **T049** `[AC-21]` `[Phase 5]` `[Size: M]` 实现登录页、应用布局与路由守卫（按角色隐藏入口，越权跳 403 页）。
+- [x] **T049** `[AC-21]` `[Phase 5]` `[Size: M]` 实现登录页、应用布局与路由守卫（按角色隐藏入口，越权跳 403 页）。
   - **文件**：`frontend/src/views/LoginView.vue`、`frontend/src/layouts/MainLayout.vue`、`frontend/src/router/guards.ts`、`frontend/src/views/ForbiddenView.vue`
   - **依赖**：T042, T045
   - **验证**：教师登录后看不到「导入确认」「建议审批」入口；直接输入 URL 被拦截并提示
   - **完成判据**：AC-21 在 UI 层的两条路径（隐藏 + 拦截）均可见
   - **来源**：`spec.md#AC-21`、`plan.md#3 状态策略`
 
-- [ ] **T050** `[AC-01]` `[AC-02]` `[Phase 5]` `[Size: M]` 实现来源登记与导入页（上传、校验结果、错误明细、确认入库）。
+- [x] **T050** `[AC-01]` `[AC-02]` `[Phase 5]` `[Size: M]` 实现来源登记与导入页（上传、校验结果、错误明细、确认入库）。
   - **文件**：`frontend/src/views/SourceListView.vue`、`frontend/src/views/ImportListView.vue`、`frontend/src/views/ImportDetailView.vue`、`frontend/src/components/ImportErrorTable.vue`
   - **依赖**：T049, T047
   - **验证**：上传样例文件后展示逐行错误；未授权来源提交展示 422 文案
   - **完成判据**：四态（加载/空/错误/无权限）齐全；确认入库按钮受状态控制
   - **来源**：`spec.md#AC-01/02`、`docs/api-contract.md#1`
 
-- [ ] **T051** `[AC-05]` `[AC-06]` `[Phase 5]` `[Size: M]` 实现主数据页面（企业/岗位/招聘需求、版本链、溯源信息）。
+- [x] **T051** `[AC-05]` `[AC-06]` `[Phase 5]` `[Size: M]` 实现主数据页面（企业/岗位/招聘需求、版本链、溯源信息）。
   - **文件**：`frontend/src/views/MasterDataView.vue`、`frontend/src/views/JobDetailView.vue`、`frontend/src/components/VersionTimeline.vue`、`frontend/src/components/SourceBadge.vue`
   - **依赖**：T049, T048
   - **验证**：任意记录详情显示来源、批次、时间、操作人；版本链可展开对比

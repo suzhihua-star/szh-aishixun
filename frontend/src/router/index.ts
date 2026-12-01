@@ -1,23 +1,105 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { installGuards } from './guards'
 
 /**
- * 路由骨架：路径与 docs/api-contract.md §1 的页面路由对齐，
- * 页面组件按 Phase 5 逐步替换为真实视图；此处先保留可访问的空壳。
+ * 页面路由：与 docs/api-contract.md §1 对齐。
+ *
+ * meta.roles 决定入口可见与访问范围（AC-21）；越权时守卫跳 /403。
  */
 export const router = createRouter({
   history: createWebHistory(),
   routes: [
     {
-      path: '/',
-      name: 'dashboard',
-      component: () => import('@/views/DashboardView.vue'),
-      meta: { title: '总览看板' }
-    },
-    {
       path: '/login',
       name: 'login',
       component: () => import('@/views/LoginView.vue'),
       meta: { title: '登录', public: true }
+    },
+    {
+      path: '/',
+      component: () => import('@/layouts/MainLayout.vue'),
+      children: [
+        {
+          path: '',
+          name: 'dashboard',
+          component: () => import('@/views/DashboardView.vue'),
+          meta: { title: '总览看板', menu: 'dashboard' }
+        },
+        {
+          path: 'sources',
+          name: 'sources',
+          component: () => import('@/views/SourceListView.vue'),
+          meta: {
+            title: '数据来源',
+            menu: 'sources',
+            roles: ['SYSTEM_ADMIN', 'SAFETY_ADMIN', 'DATA_ANALYST']
+          }
+        },
+        {
+          path: 'imports',
+          name: 'imports',
+          component: () => import('@/views/ImportListView.vue'),
+          meta: {
+            title: '导入管理',
+            menu: 'imports',
+            roles: ['SYSTEM_ADMIN', 'SAFETY_ADMIN', 'TEACHER']
+          }
+        },
+        {
+          path: 'imports/:id',
+          name: 'import-detail',
+          component: () => import('@/views/ImportDetailView.vue'),
+          meta: {
+            title: '导入批次',
+            menu: 'imports',
+            roles: ['SYSTEM_ADMIN', 'SAFETY_ADMIN', 'TEACHER']
+          }
+        },
+        {
+          path: 'masterdata',
+          name: 'masterdata',
+          component: () => import('@/views/MasterDataView.vue'),
+          meta: { title: '主数据', menu: 'masterdata' }
+        },
+        {
+          path: 'masterdata/:id',
+          name: 'job-detail',
+          component: () => import('@/views/JobDetailView.vue'),
+          meta: { title: '招聘需求详情', menu: 'masterdata' }
+        },
+        {
+          path: 'reviews',
+          name: 'reviews',
+          component: () => import('@/views/ReviewListView.vue'),
+          meta: {
+            title: '待复核',
+            menu: 'reviews',
+            roles: ['SYSTEM_ADMIN', 'SAFETY_ADMIN', 'MAJOR_LEAD']
+          }
+        },
+        {
+          path: 'audit',
+          name: 'audit',
+          component: () => import('@/views/AuditView.vue'),
+          meta: {
+            title: '审计日志',
+            menu: 'audit',
+            roles: ['SYSTEM_ADMIN', 'SAFETY_ADMIN', 'AUDITOR']
+          }
+        },
+        {
+          path: 'forecast',
+          name: 'forecast',
+          component: () => import('@/views/ForecastView.vue'),
+          meta: { title: '人才需求预测', menu: 'forecast' }
+        }
+      ]
+    },
+    {
+      path: '/403',
+      name: 'forbidden',
+      component: () => import('@/views/ForbiddenView.vue'),
+      meta: { title: '无权访问' }
     },
     {
       path: '/:pathMatch(.*)*',
@@ -29,15 +111,4 @@ export const router = createRouter({
   scrollBehavior: () => ({ top: 0 })
 })
 
-router.beforeEach((to) => {
-  const token = localStorage.getItem('njuit.industry.token')
-  if (!to.meta.public && !token) {
-    return { name: 'login', query: { redirect: to.fullPath } }
-  }
-  return true
-})
-
-router.afterEach((to) => {
-  const title = typeof to.meta.title === 'string' ? to.meta.title : '产业数据库'
-  document.title = `${title} · 产业数据库与人才需求预测系统`
-})
+installGuards(router)
