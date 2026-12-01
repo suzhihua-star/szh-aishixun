@@ -317,14 +317,14 @@
   - **完成判据**：评审用条件更新；建议状态机不可跳步
   - **来源**：`spec.md#AC-18`、`plan.md#4 事务表`
 
-- [ ] **T041** `[AC-21]` `[Phase 3]` `[Size: M]` 编写认证、权限与越权拒绝的集成测试（五类角色矩阵）。
+- [x] **T041** `[AC-21]` `[Phase 3]` `[Size: M]` 编写认证、权限与越权拒绝的集成测试（五类角色矩阵）。
   - **文件**：`backend/system-service/src/test/java/cn/njuit/system/system/AuthPermissionTest.java`
   - **依赖**：T002, T007
   - **验证**：断言教师调用导入接口 403 且审计留痕、审计员只读、权限缓存 5 分钟生效
   - **完成判据**：AC-21 的「拒绝并记录」双断言
   - **来源**：`spec.md#REQ-14, AC-21`、`plan.md#1 D3`
 
-- [ ] **T042** `[AC-21]` `[Phase 3]` `[Size: M]` 实现 JWT 认证、方法级权限与权限缓存通过 T041。
+- [x] **T042** `[AC-21]` `[Phase 3]` `[Size: M]` 实现 JWT 认证、方法级权限与权限缓存通过 T041。
   - **文件**：`backend/system-service/src/main/java/cn/njuit/system/application/system/AuthService.java`、`backend/gateway-service/src/main/java/cn/njuit/gateway/filter/JwtFilter.java`、`backend/system-service/src/main/java/cn/njuit/system/security/PermissionCache.java`、`backend/system-service/src/main/java/cn/njuit/system/application/system/CurrentUser.java`
   - **依赖**：T041
   - **验证**：T041 全绿
