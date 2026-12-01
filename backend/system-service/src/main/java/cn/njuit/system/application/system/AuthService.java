@@ -39,17 +39,23 @@ public class AuthService {
     }
 
     public LoginResult login(String username, String rawPassword) {
+        return login(username, rawPassword, null);
+    }
+
+    /** 带客户端 IP 的登录：IP 写入审计明细（AC-22 报表需要）。 */
+    public LoginResult login(String username, String rawPassword, String clientIp) {
+        String detail = "{\"ip\":\"" + (clientIp == null ? "" : clientIp) + "\"}";
         List<Map<String, Object>> rows = jdbc.queryForList(
                 "SELECT id, username, display_name, password_hash, status FROM sys_user WHERE username = ?",
                 username);
         if (rows.isEmpty() || !"ACTIVE".equals(rows.get(0).get("status"))) {
-            auditService.record("LOGIN_FAIL", "DENIED", null, username, "USER", username, "{}");
+            auditService.record("LOGIN_FAIL", "DENIED", null, username, "USER", username, detail);
             throw new IllegalArgumentException("用户名或口令错误");
         }
         Map<String, Object> user = rows.get(0);
         long userId = ((Number) user.get("id")).longValue();
         if (!matches(rawPassword, String.valueOf(user.get("password_hash")))) {
-            auditService.record("LOGIN_FAIL", "DENIED", userId, username, "USER", username, "{}");
+            auditService.record("LOGIN_FAIL", "DENIED", userId, username, "USER", username, detail);
             throw new IllegalArgumentException("用户名或口令错误");
         }
 
@@ -66,7 +72,7 @@ public class AuthService {
                 .compact();
         jdbc.update("UPDATE sys_user SET last_login_at = CURRENT_TIMESTAMP(3), failed_login_count = 0 WHERE id = ?",
                 userId);
-        auditService.record("LOGIN", "SUCCESS", userId, username, "USER", username, "{}");
+        auditService.record("LOGIN", "SUCCESS", userId, username, "USER", username, detail);
         return new LoginResult(token, userId, username, String.valueOf(user.get("display_name")));
     }
 

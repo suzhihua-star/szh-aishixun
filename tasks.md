@@ -331,15 +331,15 @@
   - **完成判据**：权限来源 `sys_role_permission`；三员分立规则在鉴权层显式表达
   - **来源**：`spec.md#AC-21`、`db-design.md#TABLE-33/35`
 
-- [ ] **T043** `[AC-20]` `[AC-22]` `[Phase 3]` `[Size: M]` 编写审计写入、只读不可改与报表导出的集成测试。
+- [x] **T043** `[AC-20]` `[AC-22]` `[Phase 3]` `[Size: M]` 编写审计写入、只读不可改与报表导出的集成测试。
   - **文件**：`backend/system-service/src/test/java/cn/njuit/system/audit/AuditAndExportTest.java`
   - **依赖**：T042, T007
   - **验证**：断言改删日志被拒且尝试被记录（`CONSTRAINT-28`）、导出内容与日志一致、导出本身入审计
   - **完成判据**：AC-20/AC-22 双覆盖，含审计失败阻断主操作的 503 断言
   - **来源**：`spec.md#REQ-13, REQ-15, AC-20, AC-22`
 
-- [ ] **T044** `[AC-20]` `[AC-22]` `[Phase 3]` `[Size: M]` 实现审计切面、审计查询与报表导出通过 T043。
-  - **文件**：`backend/system-service/src/main/java/cn/njuit/system/application/audit/AuditAspect.java`、`backend/system-service/src/main/java/cn/njuit/system/application/audit/AuditService.java`、`backend/data-service/src/main/java/cn/njuit/data/interfaces/web/AuditController.java`、`backend/system-service/src/main/java/cn/njuit/system/persistence/AuditMapper.java`、`backend/system-service/src/main/resources/mapper/AuditMapper.xml`
+- [x] **T044** `[AC-20]` `[AC-22]` `[Phase 3]` `[Size: M]` 实现审计切面、审计查询与报表导出通过 T043。
+  - **文件**：`backend/system-service/src/main/java/cn/njuit/system/application/audit/AuditAspect.java`、`backend/system-service/src/main/java/cn/njuit/system/application/audit/AuditService.java`、`backend/system-service/src/main/java/cn/njuit/system/interfaces/web/AuditController.java`、`backend/system-service/src/main/java/cn/njuit/system/persistence/AuditMapper.java`、`backend/system-service/src/main/resources/mapper/AuditMapper.xml`
   - **依赖**：T043
   - **验证**：T043 全绿
   - **完成判据**：审计写 `REQUIRES_NEW` 独立事务，失败抛 `AUDIT_UNAVAILABLE` 并回滚主操作

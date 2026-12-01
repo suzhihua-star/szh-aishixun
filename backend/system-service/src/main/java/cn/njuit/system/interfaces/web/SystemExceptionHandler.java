@@ -1,0 +1,24 @@
+package cn.njuit.system.interfaces.web;
+
+import cn.njuit.common.web.ApiResponse;
+import cn.njuit.common.web.ErrorCode;
+import cn.njuit.system.application.audit.AuditUnavailableException;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+/**
+ * 系统服务异常映射（AC-20 / AC-22）。
+ *
+ * <p>实现来源：T044。审计不可用时一律 503，主操作不视为成功。
+ */
+@RestControllerAdvice
+public class SystemExceptionHandler {
+
+    @ExceptionHandler(AuditUnavailableException.class)
+    public ResponseEntity<ApiResponse<Void>> onAuditUnavailable(AuditUnavailableException ex) {
+        ErrorCode code = ex.errorCode();
+        return ResponseEntity.status(code.httpStatus())
+                .body(ApiResponse.error(code, "审计服务不可用，操作已拒绝"));
+    }
+}
