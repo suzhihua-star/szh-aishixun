@@ -40,6 +40,7 @@ const ALL_MENUS = [
   { menu: 'imports', path: '/imports', label: '导入管理' },
   { menu: 'masterdata', path: '/masterdata', label: '主数据' },
   { menu: 'reviews', path: '/reviews', label: '待复核' },
+  { menu: 'skills', path: '/skills', label: '技能复核' },
   { menu: 'audit', path: '/audit', label: '审计日志' },
   { menu: 'forecast', path: '/forecast', label: '人才需求预测' }
 ]

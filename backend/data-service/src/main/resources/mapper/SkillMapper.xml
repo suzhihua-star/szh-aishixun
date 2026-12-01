@@ -15,6 +15,21 @@
         WHERE skill_name = #{name}
     </select>
 
+    <select id="findAll" resultType="cn.njuit.data.persistence.SkillRow">
+        SELECT s.id, s.skill_code, s.skill_name, s.skill_type, s.status,
+               s.merged_into_id, s.version_no,
+               (SELECT COUNT(*) FROM skill_alias a WHERE a.skill_id = s.id) AS alias_count
+        FROM skill s
+        <where>
+            <if test="status != null and status != ''">s.status = #{status}</if>
+            <if test="keyword != null and keyword != ''">
+                AND (s.skill_name LIKE CONCAT('%', #{keyword}, '%')
+                     OR s.skill_code LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+        ORDER BY s.skill_name, s.id
+    </select>
+
     <update id="updateName">
         UPDATE skill
         SET skill_name = #{name}, version_no = #{versionNo}

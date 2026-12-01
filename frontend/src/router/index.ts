@@ -78,6 +78,16 @@ export const router = createRouter({
           }
         },
         {
+          path: 'skills',
+          name: 'skills',
+          component: () => import('@/views/SkillReviewView.vue'),
+          meta: {
+            title: '技能复核',
+            menu: 'skills',
+            roles: ['SYSTEM_ADMIN', 'SAFETY_ADMIN', 'MAJOR_LEAD', 'TEACHER']
+          }
+        },
+        {
           path: 'audit',
           name: 'audit',
           component: () => import('@/views/AuditView.vue'),

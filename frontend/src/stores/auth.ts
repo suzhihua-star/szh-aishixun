@@ -38,11 +38,11 @@ function decodePayload(token: string): JwtPayload | null {
 
 /** 角色 → 可见入口；UI 隐藏不是权限边界，服务端仍会二次鉴权（AC-21）。 */
 export const ROLE_MENUS: Record<string, string[]> = {
-  SYSTEM_ADMIN: ['dashboard', 'sources', 'imports', 'masterdata', 'reviews', 'audit', 'forecast'],
-  SAFETY_ADMIN: ['dashboard', 'sources', 'imports', 'masterdata', 'reviews', 'audit'],
+  SYSTEM_ADMIN: ['dashboard', 'sources', 'imports', 'masterdata', 'reviews', 'skills', 'audit', 'forecast'],
+  SAFETY_ADMIN: ['dashboard', 'sources', 'imports', 'masterdata', 'reviews', 'skills', 'audit'],
   AUDITOR: ['dashboard', 'audit', 'masterdata'],
-  MAJOR_LEAD: ['dashboard', 'masterdata', 'forecast', 'reviews'],
-  TEACHER: ['dashboard', 'masterdata', 'imports', 'forecast']
+  MAJOR_LEAD: ['dashboard', 'masterdata', 'forecast', 'reviews', 'skills'],
+  TEACHER: ['dashboard', 'masterdata', 'imports', 'forecast', 'skills']
 }
 
 interface AuthState {

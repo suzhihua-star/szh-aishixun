@@ -2,12 +2,15 @@ package cn.njuit.ai.interfaces.web;
 
 import cn.njuit.common.web.ApiResponse;
 import cn.njuit.ai.application.extract.ExtractTaskService;
+import cn.njuit.ai.application.extract.PendingResultRow;
 import cn.njuit.ai.application.extract.ReviewService;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -54,6 +57,14 @@ public class ExtractController {
                 request.getCandidateType(), request.getConfidence(), request.getFieldRisk(),
                 request.getModelVersion(), operatorId);
         return ApiResponse.ok(Long.valueOf(resultId));
+    }
+
+    /** 待复核抽取结果列表（复核页，T052）。 */
+    @GetMapping("/results")
+    public ApiResponse<List<PendingResultRow>> pendingResults(
+            @RequestParam(value = "status", required = false, defaultValue = "PENDING") String status,
+            @RequestParam(value = "limit", required = false, defaultValue = "50") int limit) {
+        return ApiResponse.ok(extractTaskService.listByReviewStatus(status, limit));
     }
 
     /** 人工复核通过。 */

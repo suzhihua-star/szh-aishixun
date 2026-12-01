@@ -3,12 +3,18 @@ package cn.njuit.data.interfaces.web;
 import cn.njuit.common.web.ApiResponse;
 import cn.njuit.data.application.masterdata.SkillChangeResult;
 import cn.njuit.data.application.masterdata.SkillMaintenanceService;
+import cn.njuit.data.persistence.SkillRow;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * 技能修正、合并与别名维护接口（AC-10、AC-11）。
@@ -23,6 +29,20 @@ public class SkillController {
 
     public SkillController(SkillMaintenanceService skillMaintenanceService) {
         this.skillMaintenanceService = skillMaintenanceService;
+    }
+
+    /** 技能列表：按状态与关键词过滤，供复核页与合并选择（T052）。 */
+    @GetMapping
+    public ApiResponse<List<SkillView>> list(@RequestParam(value = "status", required = false) String status,
+                                             @RequestParam(value = "keyword", required = false) String keyword) {
+        List<SkillRow> rows = skillMaintenanceService.list(status, keyword);
+        List<SkillView> views = new ArrayList<SkillView>(rows.size());
+        for (SkillRow row : rows) {
+            views.add(new SkillView(row.getId(), row.getSkillCode(), row.getSkillName(),
+                    row.getSkillType(), row.getStatus(), row.getMergedIntoId(),
+                    row.getVersionNo(), row.getAliasCount()));
+        }
+        return ApiResponse.ok(views);
     }
 
     /** 修正技能标准名：保留历史值、修正人，并标记受影响统计重算。 */

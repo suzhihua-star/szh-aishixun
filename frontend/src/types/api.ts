@@ -113,3 +113,30 @@ export interface ReviewView {
   reason: string | null
   reviewedBy: number | null
 }
+
+/** 技能主数据（复核页列表，T052）。 */
+export interface SkillView {
+  id: number
+  skillCode: string
+  skillName: string
+  skillType: string
+  status: 'PENDING' | 'ACTIVE' | 'MERGED' | 'DISABLED'
+  mergedIntoId: number | null
+  versionNo: number
+  aliasCount: number
+}
+
+/** 待复核的 AI 抽取结果（AC-08）。 */
+export interface PendingResultView {
+  id: number
+  taskId: number
+  jobId: number
+  postingId: number | null
+  candidateText: string
+  skillId: number | null
+  candidateType: string | null
+  confidence: string | null
+  fieldRisk: 'KEY' | 'LOW'
+  reviewStatus: ReviewStatus
+  modelVersion: string
+}

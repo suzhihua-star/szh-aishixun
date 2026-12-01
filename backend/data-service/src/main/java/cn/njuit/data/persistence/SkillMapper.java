@@ -17,6 +17,8 @@ public interface SkillMapper {
 
     SkillRecord findByName(@Param("name") String name);
 
+    List<SkillRow> findAll(@Param("status") String status, @Param("keyword") String keyword);
+
     int updateName(@Param("id") long id, @Param("name") String name,
                    @Param("versionNo") int versionNo);
 

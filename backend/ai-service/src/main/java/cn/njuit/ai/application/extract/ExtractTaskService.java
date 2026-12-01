@@ -186,4 +186,40 @@ public class ExtractTaskService {
             throw new IllegalStateException("任务范围序列化失败", ex);
         }
     }
+
+    /**
+     * 待复核结果列表（复核页，T052）：默认按置信度倒序，KEY 字段排前。
+     */
+    @Transactional(readOnly = true)
+    public List<PendingResultRow> listByReviewStatus(String status, int limit) {
+        String normalized = (status == null || status.trim().isEmpty()) ? "PENDING" : status.trim();
+        int capped = Math.max(1, Math.min(limit, 200));
+        return jdbcTemplate.query(
+                "SELECT id, task_id, job_id, posting_id, candidate_text, skill_id, candidate_type,"
+                        + " confidence, field_risk, review_status, model_version"
+                        + " FROM extract_result WHERE review_status = ?"
+                        + " ORDER BY CASE field_risk WHEN 'KEY' THEN 0 ELSE 1 END, confidence DESC, id"
+                        + " LIMIT ?",
+                new Object[]{normalized, Integer.valueOf(capped)},
+                new org.springframework.jdbc.core.RowMapper<PendingResultRow>() {
+                    @Override
+                    public PendingResultRow mapRow(java.sql.ResultSet rs, int rowNum) throws java.sql.SQLException {
+                        PendingResultRow row = new PendingResultRow();
+                        row.setId(rs.getLong("id"));
+                        row.setTaskId(rs.getLong("task_id"));
+                        row.setJobId(rs.getLong("job_id"));
+                        long postingId = rs.getLong("posting_id");
+                        row.setPostingId(rs.wasNull() ? null : Long.valueOf(postingId));
+                        row.setCandidateText(rs.getString("candidate_text"));
+                        long skillId = rs.getLong("skill_id");
+                        row.setSkillId(rs.wasNull() ? null : Long.valueOf(skillId));
+                        row.setCandidateType(rs.getString("candidate_type"));
+                        row.setConfidence(rs.getString("confidence"));
+                        row.setFieldRisk(rs.getString("field_risk"));
+                        row.setReviewStatus(rs.getString("review_status"));
+                        row.setModelVersion(rs.getString("model_version"));
+                        return row;
+                    }
+                });
+    }
 }

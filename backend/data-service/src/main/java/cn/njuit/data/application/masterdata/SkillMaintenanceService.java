@@ -41,6 +41,15 @@ public class SkillMaintenanceService {
     }
 
     /**
+     * 技能列表：供复核页展示状态、别名数与合并去向（T052）。
+     */
+    public List<cn.njuit.data.persistence.SkillRow> list(String status, String keyword) {
+        String normalizedStatus = (status == null || status.trim().isEmpty()) ? null : status.trim();
+        String normalizedKeyword = (keyword == null || keyword.trim().isEmpty()) ? null : keyword.trim();
+        return skillMapper.findAll(normalizedStatus, normalizedKeyword);
+    }
+
+    /**
      * 修正技能标准名，留存历史值与修正人，并标记受影响统计需重算（AC-10）。
      */
     @Transactional

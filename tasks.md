@@ -398,7 +398,7 @@
   - **完成判据**：AC-05/06 的可见字段与后端 DTO 一致
   - **来源**：`spec.md#AC-05/06`、`docs/api-contract.md#4`
 
-- [ ] **T052** `[AC-07]` `[AC-08]` `[AC-10]` `[AC-11]` `[Phase 5]` `[Size: M]` 实现技能复核页（分级标记、复核决定、修正、同义合并）。
+- [x] **T052** `[AC-07]` `[AC-08]` `[AC-10]` `[AC-11]` `[Phase 5]` `[Size: M]` 实现技能复核页（分级标记、复核决定、修正、同义合并）。
   - **文件**：`frontend/src/views/SkillReviewView.vue`、`frontend/src/components/RiskBadge.vue`、`frontend/src/components/SkillMergeDialog.vue`
   - **依赖**：T049, T048
   - **验证**：关键字段显示「待复核」且不显示生效标记；合并后列表即时更新
