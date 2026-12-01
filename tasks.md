@@ -289,15 +289,15 @@
   - **完成判据**：映射变更写 `record_version`，课程下线只标记失效
   - **来源**：`spec.md#AC-17`、`db-design.md#INDEX-30/31`
 
-- [ ] **T037** `[AC-19]` `[Phase 3]` `[Size: M]` 编写案例上传、关联知识点、检索与版本查询的集成测试。
+- [x] **T037** `[AC-19]` `[Phase 3]` `[Size: M]` 编写案例上传、关联知识点、检索与版本查询的集成测试。
   - **文件**：`backend/curriculum-service/src/test/java/cn/njuit/curriculum/curriculum/CaseResourceTest.java`
   - **依赖**：T036
   - **验证**：断言按技能点/课程可检索、版本可查、重复上传处理
   - **完成判据**：AC-19 的检索与关联断言齐全
   - **来源**：`spec.md#REQ-12, AC-19`、`db-design.md#TABLE-25/26`
 
-- [ ] **T038** `[AC-19]` `[Phase 3]` `[Size: M]` 实现案例资源上传、检索与版本通过 T037。
-  - **文件**：`backend/curriculum-service/src/main/java/cn/njuit/curriculum/application/curriculum/CaseResourceService.java`、`backend/data-service/src/main/java/cn/njuit/data/interfaces/web/CaseController.java`、`backend/data-service/src/main/java/cn/njuit/data/storage/LocalFileStore.java`
+- [x] **T038** `[AC-19]` `[Phase 3]` `[Size: M]` 实现案例资源上传、检索与版本通过 T037。
+  - **文件**：`backend/curriculum-service/src/main/java/cn/njuit/curriculum/application/curriculum/CaseResourceService.java`、`backend/curriculum-service/src/main/java/cn/njuit/curriculum/interfaces/web/CaseController.java`、`backend/curriculum-service/src/main/java/cn/njuit/curriculum/storage/LocalFileStore.java`（实施偏差：案例资源归属课程域，落 curriculum-service 而非 data-service）
   - **依赖**：T037
   - **验证**：T037 全绿；上传超限返回 413
   - **完成判据**：文件只存本地卷，路径防穿越；下载校验权限

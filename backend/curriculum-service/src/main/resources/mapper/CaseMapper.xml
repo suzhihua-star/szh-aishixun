@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.njuit.curriculum.persistence.CaseMapper">
+
+    <sql id="columns">
+        id, resource_code AS resourceCode, title, resource_type AS resourceType, description,
+        storage_path AS storagePath, file_hash AS fileHash, file_size AS fileSize,
+        mime_type AS mimeType, version_no AS versionNo, status
+    </sql>
+
+    <select id="findByCode" resultType="cn.njuit.curriculum.persistence.CaseRow">
+        SELECT <include refid="columns"/> FROM case_resource WHERE resource_code = #{resourceCode}
+    </select>
+
+    <select id="findById" resultType="cn.njuit.curriculum.persistence.CaseRow">
+        SELECT <include refid="columns"/> FROM case_resource WHERE id = #{id}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO case_resource (resource_code, title, resource_type, description, storage_path,
+                                   file_hash, file_size, mime_type, version_no, status, uploader_id)
+        VALUES (#{resourceCode}, #{title}, #{resourceType}, #{description}, #{storagePath},
+                #{fileHash}, #{fileSize}, #{mimeType}, 1, 'PUBLISHED', #{uploaderId})
+    </insert>
+
+    <update id="updateVersion">
+        UPDATE case_resource
+        SET storage_path = #{storagePath},
+            file_hash    = #{fileHash},
+            file_size    = #{fileSize},
+            mime_type    = #{mimeType},
+            version_no   = version_no + 1,
+            uploaded_at  = CURRENT_TIMESTAMP(3)
+        WHERE id = #{id}
+    </update>
+
+    <insert id="insertKpIgnore">
+        INSERT IGNORE INTO case_resource_kp (resource_id, kp_id) VALUES (#{resourceId}, #{kpId})
+    </insert>
+
+    <select id="findKpIds" resultType="java.lang.Long">
+        SELECT kp_id FROM case_resource_kp WHERE resource_id = #{resourceId} ORDER BY kp_id
+    </select>
+
+    <select id="findByKp" resultType="cn.njuit.curriculum.persistence.CaseRow">
+        SELECT cr.id, cr.resource_code AS resourceCode, cr.title, cr.resource_type AS resourceType,
+               cr.description, cr.storage_path AS storagePath, cr.file_hash AS fileHash,
+               cr.file_size AS fileSize, cr.mime_type AS mimeType, cr.version_no AS versionNo, cr.status
+        FROM case_resource cr
+        JOIN case_resource_kp rk ON rk.resource_id = cr.id
+        WHERE rk.kp_id = #{kpId}
+        ORDER BY cr.id
+    </select>
+
+    <select id="findByCourse" resultType="cn.njuit.curriculum.persistence.CaseRow">
+        SELECT DISTINCT cr.id, cr.resource_code AS resourceCode, cr.title, cr.resource_type AS resourceType,
+               cr.description, cr.storage_path AS storagePath, cr.file_hash AS fileHash,
+               cr.file_size AS fileSize, cr.mime_type AS mimeType, cr.version_no AS versionNo, cr.status
+        FROM case_resource cr
+        JOIN case_resource_kp rk ON rk.resource_id = cr.id
+        JOIN course_kp ck ON ck.kp_id = rk.kp_id
+        WHERE ck.course_id = #{courseId}
+        ORDER BY cr.id
+    </select>
+</mapper>

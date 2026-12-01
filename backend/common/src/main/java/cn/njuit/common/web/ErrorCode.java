@@ -13,6 +13,7 @@ public enum ErrorCode {
 
     SUCCESS(0, 200, "ok"),
     INVALID_ARGUMENT(1001, 400, "参数格式错误"),
+    FILE_TOO_LARGE(1003, 413, "文件超出大小限制"),
     VALIDATION_FAILED(1002, 400, "参数校验失败"),
     UNAUTHENTICATED(2001, 401, "未登录或令牌失效"),
     FORBIDDEN(2002, 403, "无权访问"),
