@@ -347,28 +347,28 @@
 
 ## 5. Phase 4 — 前端 API 接入层
 
-- [ ] **T045** `[ARCH-D1]` `[Phase 4]` `[Size: M]` 实现前端 API 类型、客户端封装与错误映射骨架（对齐 `docs/api/contract.json`）。
+- [x] **T045** `[ARCH-D1]` `[Phase 4]` `[Size: M]` 实现前端 API 类型、客户端封装与错误映射骨架（对齐 `docs/api/contract.json`）。
   - **文件**：`frontend/src/types/api.ts`、`frontend/src/api/client.ts`、`frontend/src/api/errorMap.ts`、`frontend/src/utils/env.ts`
   - **依赖**：T009, T023
   - **验证**：`pnpm typecheck` 通过；与服务端 DTO 字段逐一比对无差异
   - **完成判据**：错误码映射覆盖 `docs/api-contract.md#3` 全部业务码
   - **来源**：`plan.md#3 联动约束`、`docs/api-contract.md#4`
 
-- [ ] **T046** `[AC-01]` `[AC-02]` `[Phase 4]` `[Size: S]` 编写导入与来源 Store 的交互测试（Mock 成功/422/403 三态）。
+- [x] **T046** `[AC-01]` `[AC-02]` `[Phase 4]` `[Size: S]` 编写导入与来源 Store 的交互测试（Mock 成功/422/403 三态）。
   - **文件**：`frontend/src/stores/import.test.ts`
   - **依赖**：T045
   - **验证**：`pnpm test` 通过；断言四态与错误文案
   - **完成判据**：AC-01/AC-02 的前端错误路径有断言
   - **来源**：`spec.md#AC-01, AC-02`、`plan.md#3 状态策略`
 
-- [ ] **T047** `[AC-01]` `[AC-02]` `[Phase 4]` `[Size: S]` 实现导入与来源 Store 通过 T046。
+- [x] **T047** `[AC-01]` `[AC-02]` `[Phase 4]` `[Size: S]` 实现导入与来源 Store 通过 T046。
   - **文件**：`frontend/src/stores/import.ts`、`frontend/src/stores/source.ts`、`frontend/src/mocks/import.mock.ts`
   - **依赖**：T046
   - **验证**：T046 全绿
   - **完成判据**：Store 不向组件抛未处理异常；Mock 与契约类型一致
   - **来源**：`spec.md#AC-01/02`、`plan.md#3`
 
-- [ ] **T048** `[AC-05]` `[AC-08]` `[AC-13]` `[Phase 4]` `[Size: M]` 编写主数据、复核、预测三类 Store 的测试并实现。
+- [x] **T048** `[AC-05]` `[AC-08]` `[AC-13]` `[Phase 4]` `[Size: M]` 编写主数据、复核、预测三类 Store 的测试并实现。
   - **文件**：`frontend/src/stores/masterdata.test.ts`、`frontend/src/stores/review.test.ts`、`frontend/src/stores/forecast.test.ts`、`frontend/src/stores/masterdata.ts`、`frontend/src/stores/review.ts`、`frontend/src/stores/forecast.ts`、`frontend/src/mocks/masterdata.mock.ts`
   - **依赖**：T047
   - **验证**：`pnpm test` 通过；断言版本链、复核状态、预测区间展示字段

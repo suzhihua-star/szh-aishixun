@@ -1,4 +1,6 @@
 import axios, { AxiosError, type AxiosInstance, type InternalAxiosRequestConfig } from 'axios'
+import { apiBaseUrl } from '../utils/env'
+import { messageForCode } from './errorMap'
 
 /** 后端统一响应体，见 docs/api-contract.md §2。 */
 export interface ApiEnvelope<T> {
@@ -21,12 +23,6 @@ export class ApiError extends Error {
   }
 }
 
-const baseURL = import.meta.env.VITE_API_BASE_URL
-if (!baseURL) {
-  // 缺省即错：宁可启动失败，也不要带着错误的地址发请求（T009 完成判据）。
-  throw new Error('VITE_API_BASE_URL 未配置：前端无法定位后端网关（开发期见 .env.development）。')
-}
-
 export const TOKEN_STORAGE_KEY = 'njuit.industry.token'
 
 function newTraceId(): string {
@@ -37,7 +33,7 @@ function newTraceId(): string {
 }
 
 export const http: AxiosInstance = axios.create({
-  baseURL,
+  baseURL: apiBaseUrl(),
   timeout: 15_000
 })
 
@@ -59,7 +55,7 @@ http.interceptors.response.use(
       if (body.code === 2001) {
         localStorage.removeItem(TOKEN_STORAGE_KEY)
       }
-      throw new ApiError(body.code, body.message || '请求失败', body.traceId)
+      throw new ApiError(body.code, messageForCode(body.code), body.traceId)
     }
     return response
   },
@@ -68,8 +64,9 @@ http.interceptors.response.use(
     if (error.response?.status === 401) {
       localStorage.removeItem(TOKEN_STORAGE_KEY)
     }
+    const code = body?.code ?? error.response?.status ?? -1
     return Promise.reject(
-      new ApiError(body?.code ?? -1, body?.message ?? error.message, body?.traceId)
+      new ApiError(code, body?.code ? messageForCode(body.code) : error.message, body?.traceId)
     )
   }
 )
