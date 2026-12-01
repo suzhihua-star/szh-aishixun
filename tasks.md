@@ -303,14 +303,14 @@
   - **完成判据**：文件只存本地卷，路径防穿越；下载校验权限
   - **来源**：`spec.md#AC-19`、`plan.md#2 FileStore`
 
-- [ ] **T039** `[AC-18]` `[Phase 3]` `[Size: M]` 编写年度建议生成、评审与依据链还原的集成测试。
+- [x] **T039** `[AC-18]` `[Phase 3]` `[Size: M]` 编写年度建议生成、评审与依据链还原的集成测试。
   - **文件**：`backend/data-service/src/test/java/cn/njuit/data/proposal/ProposalFlowTest.java`
   - **依赖**：T019, T034, T036
   - **验证**：断言 ≥4 项、每项依据可还原、评审状态机流转与并发评审 409
   - **完成判据**：AC-18 的「每项可追溯到数据与预测」有断言
   - **来源**：`spec.md#REQ-11, AC-18`、`db-design.md#TABLE-27..29`
 
-- [ ] **T040** `[AC-18]` `[Phase 3]` `[Size: M]` 实现建议、依据、评审与项目清单服务通过 T039。
+- [x] **T040** `[AC-18]` `[Phase 3]` `[Size: M]` 实现建议、依据、评审与项目清单服务通过 T039。
   - **文件**：`backend/data-service/src/main/java/cn/njuit/data/application/proposal/ProposalService.java`、`backend/data-service/src/main/java/cn/njuit/data/interfaces/web/ProposalController.java`、`backend/data-service/src/main/java/cn/njuit/data/persistence/ProposalMapper.java`、`backend/data-service/src/main/resources/mapper/ProposalMapper.xml`
   - **依赖**：T039
   - **验证**：T039 全绿

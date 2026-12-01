@@ -27,4 +27,11 @@ public class DataExceptionHandler {
         return ResponseEntity.status(ErrorCode.INVALID_ARGUMENT.httpStatus())
                 .body(ApiResponse.error(ErrorCode.INVALID_ARGUMENT, ex.getMessage()));
     }
+
+    /** 状态机冲突：越级评审、并发评审失败、前置数据缺失。 */
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<ApiResponse<Void>> handleIllegalState(IllegalStateException ex) {
+        return ResponseEntity.status(ErrorCode.STATE_CONFLICT.httpStatus())
+                .body(ApiResponse.error(ErrorCode.STATE_CONFLICT, ex.getMessage()));
+    }
 }

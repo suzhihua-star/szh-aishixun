@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.njuit.data.persistence.ProposalMapper">
+
+    <insert id="insertProposal" parameterType="cn.njuit.data.application.proposal.ProposalRow"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO adjustment_proposal
+            (proposal_no, academic_year, proposal_type, title, content, rationale,
+             evidence_status, review_status, proposer_id, version_no)
+        VALUES
+            (#{proposalNo}, #{academicYear}, #{proposalType}, #{title}, #{content}, #{rationale},
+             #{evidenceStatus}, #{reviewStatus}, #{proposerId}, #{versionNo})
+    </insert>
+
+    <insert id="insertEvidence" parameterType="cn.njuit.data.application.proposal.ProposalRow$EvidenceRow">
+        INSERT INTO proposal_evidence
+            (proposal_id, evidence_type, stat_snapshot_id, forecast_result_id, record_version_id, note)
+        VALUES
+            (#{proposalId}, #{evidenceType}, #{statSnapshotId}, #{forecastResultId}, #{recordVersionId}, #{note})
+    </insert>
+
+    <insert id="insertProject" parameterType="cn.njuit.data.application.proposal.ProposalRow$ProjectRow">
+        INSERT INTO project_item (proposal_id, item_name, description, deliverable, sort_no)
+        VALUES (#{proposalId}, #{itemName}, #{description}, #{deliverable}, #{sortNo})
+    </insert>
+
+    <insert id="insertReview" parameterType="cn.njuit.data.application.proposal.ProposalRow$ReviewRow">
+        INSERT INTO proposal_review (proposal_id, reviewer_id, decision, comment, round_no)
+        VALUES (#{proposalId}, #{reviewerId}, #{decision}, #{comment}, #{roundNo})
+    </insert>
+
+    <select id="countByYear" resultType="int">
+        SELECT COUNT(*) FROM adjustment_proposal WHERE academic_year = #{academicYear}
+    </select>
+
+    <update id="updateStatus">
+        UPDATE adjustment_proposal
+        SET review_status = #{to}
+        WHERE id = #{id} AND review_status = #{from}
+    </update>
+
+    <update id="markPublished">
+        UPDATE adjustment_proposal SET published_at = CURRENT_TIMESTAMP(3) WHERE id = #{id}
+    </update>
+
+    <sql id="columns">
+        id, proposal_no, academic_year, proposal_type, title, content, rationale,
+        evidence_status, review_status, version_no, created_at
+    </sql>
+
+    <select id="findById" resultType="cn.njuit.data.application.proposal.ProposalView">
+        SELECT <include refid="columns"/> FROM adjustment_proposal WHERE id = #{id}
+    </select>
+
+    <select id="listByYear" resultType="cn.njuit.data.application.proposal.ProposalView">
+        SELECT <include refid="columns"/> FROM adjustment_proposal
+        WHERE academic_year = #{academicYear}
+        ORDER BY id
+    </select>
+
+    <select id="evidence" resultType="java.util.HashMap">
+        SELECT evidence_type AS evidenceType, stat_snapshot_id AS statSnapshotId,
+               forecast_result_id AS forecastResultId, record_version_id AS recordVersionId, note
+        FROM proposal_evidence
+        WHERE proposal_id = #{proposalId}
+        ORDER BY id
+    </select>
+
+    <select id="evidenceCountByType" resultType="java.util.HashMap">
+        SELECT evidence_type AS evidenceType, COUNT(*) AS countValue
+        FROM proposal_evidence
+        WHERE proposal_id = #{proposalId}
+        GROUP BY evidence_type
+    </select>
+
+    <select id="projects" resultType="java.util.HashMap">
+        SELECT item_name AS itemName, description, deliverable, status, sort_no AS sortNo
+        FROM project_item
+        WHERE proposal_id = #{proposalId}
+        ORDER BY sort_no, id
+    </select>
+
+    <select id="latestReadySnapshotId" resultType="java.lang.Long">
+        SELECT id FROM stat_snapshot WHERE status = 'READY' ORDER BY id DESC LIMIT 1
+    </select>
+
+    <select id="latestPublishedForecastId" resultType="java.lang.Long">
+        SELECT id FROM forecast_result WHERE status = 'PUBLISHED' ORDER BY id DESC LIMIT 1
+    </select>
+</mapper>
