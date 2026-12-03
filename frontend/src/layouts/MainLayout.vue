@@ -2,31 +2,46 @@
   <div class="layout">
     <aside class="sidebar">
       <router-link class="brand" to="/">
-        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-mark" aria-hidden="true">产</span>
         <span class="brand-copy">
           <strong>产业人才数据平台</strong>
-          <small>长三角 · 软件与信息技术</small>
+          <small>DATA · TALENT · FORECAST</small>
         </span>
       </router-link>
-      <nav>
-        <router-link
-          v-for="item in visibleMenus"
-          :key="item.menu"
-          :to="item.path"
-          class="nav-item"
-        >{{ item.label }}</router-link>
-      </nav>
+
+      <div>
+        <p class="nav-label">工作台</p>
+        <nav aria-label="主导航">
+          <router-link
+            v-for="item in visibleMenus"
+            :key="item.menu"
+            :to="item.path"
+            class="nav-item"
+          >
+            <span class="nav-dot" aria-hidden="true"></span>
+            <span>{{ item.label }}</span>
+          </router-link>
+        </nav>
+      </div>
+
+      <div class="sidebar-foot">
+        <div class="user-name">{{ displayName }}</div>
+        <span class="user-role">{{ roleLabel }}</span>
+        <button class="logout-btn" type="button" @click="logout">退出登录</button>
+      </div>
     </aside>
+
     <div class="main">
       <header class="topbar">
-        <span class="page-title">{{ pageTitle }}</span>
-        <span class="user">
-          {{ auth.user?.displayName || auth.user?.username }}
-          <span class="roles">{{ auth.roles.join(' / ') }}</span>
-          <button class="link" @click="logout">退出</button>
-        </span>
+        <div>
+          <div class="crumb">长三角 · 软件与信息技术</div>
+          <div class="page-title">{{ pageTitle }}</div>
+        </div>
+        <span class="env-chip">本地演示环境</span>
       </header>
-      <main class="content"><router-view /></main>
+      <main class="content">
+        <router-view />
+      </main>
     </div>
   </div>
 </template>
@@ -55,45 +70,12 @@ const ALL_MENUS = [
 
 /** 只渲染当前角色可进入的入口；直接输入 URL 由路由守卫拦截。 */
 const visibleMenus = computed(() => ALL_MENUS.filter((item) => auth.canSee(item.menu)))
-const pageTitle = computed(() => (route.meta.title as string | undefined) ?? '')
+const pageTitle = computed(() => (route.meta.title as string | undefined) ?? '工作台')
+const displayName = computed(() => auth.user?.displayName || auth.user?.username || '未登录')
+const roleLabel = computed(() => auth.roles[0] ?? '—')
 
 function logout(): void {
   auth.logout()
   router.push('/login')
 }
 </script>
-
-<style scoped>
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 8px 18px;
-  color: inherit;
-  text-decoration: none;
-}
-
-.brand-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
-  background: linear-gradient(135deg, #38bdf8, #1d4ed8);
-  box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.12);
-}
-
-.brand-copy {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.35;
-}
-
-.brand-copy strong {
-  font-size: 15px;
-  letter-spacing: 0.04em;
-}
-
-.brand-copy small {
-  color: var(--muted);
-  font-size: 11px;
-}
-</style>
