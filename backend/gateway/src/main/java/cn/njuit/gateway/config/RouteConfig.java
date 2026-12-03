@@ -28,7 +28,7 @@ public class RouteConfig {
                         .path("/api/v1/sources/**", "/api/v1/batches/**", "/api/v1/imports/**",
                                 "/api/v1/enterprises/**", "/api/v1/jobs/**", "/api/v1/postings/**",
                                 "/api/v1/skills/**", "/api/v1/records/**", "/api/v1/stats/**",
-                                "/api/v1/proposals/**", "/api/v1/regions/**")
+                                "/api/v1/proposals/**", "/api/v1/regions/**", "/api/v1/datasets/**")
                         .uri(dataUri))
                 .route("ai-service", r -> r
                         .path("/api/v1/extract/**", "/api/v1/forecasts/**", "/api/v1/alerts/**",

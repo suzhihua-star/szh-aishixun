@@ -159,27 +159,55 @@ public class IngestApplicationService {
             return;
         }
 
+        // 同一批数据里同企业/同岗位会重复出现，复用已有主数据行而不是逐行新建。
         String nameNorm = normalize(row.enterpriseName());
-        long enterpriseId = insert("INSERT INTO enterprise (enterprise_name, region_province, region_city,"
-                        + " source_id, batch_id, imported_at, imported_by, name_norm, data_status)"
-                        + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE')",
-                row.enterpriseName(), row.province(), row.city(), source.getId(), batchId,
-                importedAt, command.operatorId(), nameNorm);
+        Long enterpriseId = findEnterpriseId(nameNorm, source.getId());
+        if (enterpriseId == null) {
+            enterpriseId = Long.valueOf(insert("INSERT INTO enterprise (enterprise_name, region_province,"
+                            + " region_city, source_id, batch_id, imported_at, imported_by, name_norm,"
+                            + " data_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE')",
+                    row.enterpriseName(), row.province(), row.city(), source.getId(), batchId,
+                    importedAt, command.operatorId(), nameNorm));
+        }
 
-        long jobId = insert("INSERT INTO job (enterprise_id, job_name, job_name_norm, region_province,"
-                        + " region_city, source_id, batch_id, imported_at, imported_by, data_status)"
-                        + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE')",
-                enterpriseId, row.jobName(), normalize(row.jobName()), row.province(), row.city(),
-                source.getId(), batchId, importedAt, command.operatorId());
+        String jobNorm = normalize(row.jobName());
+        Long jobId = findJobId(enterpriseId.longValue(), jobNorm);
+        if (jobId == null) {
+            jobId = Long.valueOf(insert("INSERT INTO job (enterprise_id, job_name, job_name_norm, description,"
+                            + " region_province, region_city, source_id, batch_id, imported_at, imported_by,"
+                            + " data_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE')",
+                    enterpriseId, row.jobName(), jobNorm, row.description(), row.province(), row.city(),
+                    source.getId(), batchId, importedAt, command.operatorId()));
+        }
 
         Integer publishYear = row.publishDate() == null ? null : Integer.valueOf(row.publishDate().getYear());
-        insert("INSERT INTO job_posting (job_id, source_id, batch_id, region_province, region_city,"
-                        + " salary_min, salary_max, publish_date, publish_year, dedupe_key, imported_at,"
-                        + " imported_by, import_row_no, status)"
-                        + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE')",
-                jobId, source.getId(), batchId, row.province(), row.city(), row.salaryMin(),
-                row.salaryMax(), row.publishDate() == null ? null : java.sql.Date.valueOf(row.publishDate()),
+        insert("INSERT INTO job_posting (job_id, external_id, source_id, batch_id, region_province,"
+                        + " region_city, education, education_raw, experience_min, experience_max,"
+                        + " experience_raw, posting_type, job_category, salary_min, salary_max, publish_date,"
+                        + " publish_year, dedupe_key, imported_at, imported_by, import_row_no, status)"
+                        + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE')",
+                jobId, row.externalId(), source.getId(), batchId, row.province(), row.city(),
+                row.education() == null ? "UNLIMITED" : row.education(), row.educationRaw(),
+                row.experienceMin(), row.experienceMax(), row.experienceRaw(),
+                row.postingType() == null ? "OTHER" : row.postingType(), row.jobCategory(),
+                row.salaryMin(), row.salaryMax(),
+                row.publishDate() == null ? null : java.sql.Date.valueOf(row.publishDate()),
                 publishYear, dedupeKey, importedAt, command.operatorId(), Integer.valueOf(row.rowNo()));
+    }
+
+    private Long findEnterpriseId(String nameNorm, long sourceId) {
+        List<Long> ids = jdbcTemplate.query("SELECT id FROM enterprise WHERE name_norm = ?"
+                        + " AND source_id = ? ORDER BY id ASC LIMIT 1",
+                (rs, rowNum) -> Long.valueOf(rs.getLong("id")), nameNorm,
+                Long.valueOf(sourceId));
+        return ids.isEmpty() ? null : ids.get(0);
+    }
+
+    private Long findJobId(long enterpriseId, String jobNorm) {
+        List<Long> ids = jdbcTemplate.query("SELECT id FROM job WHERE enterprise_id = ?"
+                        + " AND job_name_norm = ? ORDER BY id ASC LIMIT 1",
+                (rs, rowNum) -> Long.valueOf(rs.getLong("id")), Long.valueOf(enterpriseId), jobNorm);
+        return ids.isEmpty() ? null : ids.get(0);
     }
 
     /**

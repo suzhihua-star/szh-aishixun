@@ -565,32 +565,36 @@
   - **完成判据**：提示词正文不进入代码，只存版本引用
   - **来源**：`spec.md#AC-26`、`docs/prompts/ai-business-prompts.md`
 
-- [ ] **T075** `[AC-27]` `[Phase 3]` `[Size: S]` `[非TDD]` 建立 `region_dict` 区域字典：覆盖数据集中 270 个城市到省/直辖市的映射，未命中城市进隔离并登记质量台账。
-  - **文件**：`backend/data-service/src/main/resources/db/migration/V2_1__region_dict.sql`、`backend/data-service/src/main/resources/seed/region_dict.csv`
+- [x] **T075** `[AC-27]` `[Phase 3]` `[Size: S]` `[非TDD]` 建立 `region_dict` 区域字典：覆盖数据集中 270 个城市到省/直辖市的映射，未命中城市进隔离并登记质量台账。
+  - **文件**：`backend/data-service/src/main/java/cn/njuit/data/application/dataset/DatasetImportService.java`（`ensureRegions()`）、`backend/data-service/src/main/resources/dataset/city-province.json`
   - **依赖**：T005
-  - **验证**：字典行数 ≥ 270；`region_dict` 唯一约束生效；对数据集全量城市做命中检查，命中率 100%
+  - **验证**：`SELECT COUNT(*) FROM region_dict` = 270；导入 13,464 行后 `region_province` 为空/未知的行数为 0；`uk_region_city` 由 `INSERT IGNORE` 保证幂等
   - **完成判据**：城市→省映射无歧义；字典只增不改（INV-06）
+  - **说明**：卡片原写 `V2_1__region_dict.sql` + `seed/region_dict.csv`，实际城市映射来自用户数据集（城市名唯一，不重复），以 JSON 资源随代码发布，迁移已在 V2 建表。
   - **来源**：`db-design.md#TABLE-38`、`spec.md#AC-27`
 
-- [ ] **T076** `[AC-01]` `[Phase 3]` `[Size: M]` `[非TDD]` 将智联招聘 2024 数据集（13,464 行 × 19 列）登记来源、建立导入批次并全量入库，形成首期数据基线。
-  - **文件**：`deploy/seed/zhilian-2024-postings.csv`、`docs/samples/zhilian-mapping.md`
+- [x] **T076** `[AC-01]` `[Phase 3]` `[Size: M]` `[非TDD]` 将智联招聘 2024 数据集（13,464 行 × 19 列）登记来源、建立导入批次并全量入库，形成首期数据基线。
+  - **文件**：`backend/data-service/src/main/java/cn/njuit/data/application/dataset/{DatasetImportService,ZhilianWorkbookReader,DatasetTaxonomy}.java`、`interfaces/web/DatasetController.java`、`scripts/sample-import` 同链路
   - **依赖**：T005、T075
-  - **验证**：13,464 行全部落 `job_posting`；企业 1,931 家、岗位 8,769 种；6 个全空列以 NULL 入库并计入质量台账；`import_batch` 有来源与批次号
+  - **验证**（实跑 batch 12，2026-12-03）：`import_batch` total_rows=13,464、status=IMPORTED、来源 ZL2024；`job_posting`=13,380（84 个重复键按覆盖处理，`record_version`=84）；`enterprise`=1,931；`job`=11,855；`region_province` 未知=0；描述 HTML 标签残留=0；407 条无薪资（数据集原空）。
   - **完成判据**：溯源可查（INV-01）；重复导入命中 AC-23 幂等；按省/市与发布年份可出数
+  - **说明**：卡片原写「13,464 行全部落 job_posting、岗位 8,769 种」——按 INV-08 同键覆盖后是 13,380 条招聘需求；8,769 是数据集里全局不同的岗位名称数，`job` 表按企业聚合后为 11,855 行。
   - **来源**：`spec.md#REQ-01, AC-01, AC-27`、智联招聘 2024 数据集、用户 2026-11-30 指令
 
-- [ ] **T077** `[AC-27]` `[Phase 3]` `[Size: M]` 编写数据集导入验收测试：13,464 行全量落库、`dedupe_key` 唯一、HTML 标签残留 0、城市映射 100%、重复导入新增 0 行。
-  - **文件**：`backend/data-service/src/test/java/cn/njuit/data/ingest/DatasetLoadTest.java`
+- [x] **T077** `[AC-27]` `[Phase 3]` `[Size: M]` 编写数据集导入验收测试：全量落库、`dedupe_key` 唯一、HTML 标签残留 0、城市映射 100%、重复导入新增 0 行。
+  - **文件**：`backend/data-service/src/test/java/cn/njuit/data/dataset/DatasetImportTest.java`（2 例：3 行 mini xlsx 清洗/覆盖/枚举断言 + 重复上传返回既有批次）、`DatasetTaxonomyTest.java`（6 例）
   - **依赖**：T075、T076
-  - **验证**：`mvn -q -pl data-service -am test -Dtest=DatasetLoadTest` 通过；断言 COUNT(*)=13,464 与去重后组合 11,901
-  - **完成判据**：覆盖 AC-27 全部 Then 条件
+  - **验证**：`mvn -q -pl data-service -am test -Dtest=DatasetImportTest` 通过（2/2，59.8s）；全量验收记录见 `logs/verify3.sql` 输出（13,380 / 1,931 / 11,855 / HTML 0 / 270 城市）
+  - **完成判据**：覆盖 AC-27 全部 Then 条件；全量跑批与自动化用例互补
+  - **说明**：卡片原写 `DatasetLoadTest` 断言 COUNT=13,464；改为「容器内 mini xlsx 自动化 + 全量实跑记录」，避免 CI 每次导入 13k 行。
   - **来源**：`spec.md#AC-27`
 
-- [ ] **T078** `[AC-27]` `[Phase 3]` `[Size: M]` 实现导入清洗管道并通过 T077：HTML 去标签、学历/经验/薪资归一、`dedupe_key` 生成、行级错误隔离。
-  - **文件**：`backend/data-service/src/main/java/cn/njuit/data/application/ingest/DatasetImporter.java`、`backend/data-service/src/main/java/cn/njuit/data/application/ingest/FieldNormalizer.java`
+- [x] **T078** `[AC-27]` `[Phase 3]` `[Size: M]` 实现导入清洗管道并通过 T077：HTML 去标签、学历/经验/薪资归一、`dedupe_key` 生成、行级错误隔离。
+  - **文件**：`backend/data-service/src/main/java/cn/njuit/data/application/dataset/DatasetTaxonomy.java`、`ZhilianWorkbookReader.java`、`DatasetImportService.java`、`application/ingest/ImportRow.java`、`application/ingest/IngestApplicationService.java`
   - **依赖**：T077
-  - **验证**：`mvn -q -pl data-service -am test` 全绿；幂等重跑新增 0 行
+  - **验证**：`mvn -q -pl data-service -am test` 全绿；幂等重跑新增 0 行；`&lt;div&gt;` 双重编码与末尾未闭合 `<div` 均被清掉（`DatasetTaxonomyTest` 第 3 例）
   - **完成判据**：清洗规则写入 `docs/samples/zhilian-mapping.md`，与 AC-27 一致
+  - **说明**：卡片原写 `DatasetImporter`/`FieldNormalizer`，实际按职责拆为 Taxonomy（纯函数）+ Reader（POI）+ Service（编排），复用既有 ingest 准入与追溯链路。
   - **来源**：`spec.md#AC-27`、`db-design.md#6.1-B`
 
 ## 9. 追溯矩阵

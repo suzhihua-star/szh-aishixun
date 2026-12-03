@@ -22,6 +22,11 @@ public class PostingController {
         this.postingQueryService = postingQueryService;
     }
 
+    @GetMapping("/overview")
+    public ApiResponse<java.util.Map<String, Object>> overview() {
+        return ApiResponse.ok(postingQueryService.overview());
+    }
+
     @GetMapping
     public ApiResponse<List<PostingSummary>> list(
             @RequestParam(required = false, defaultValue = "") String keyword,

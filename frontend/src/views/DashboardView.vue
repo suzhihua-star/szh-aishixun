@@ -4,25 +4,26 @@
       <span class="kicker">数据底座 · 技能分析 · 需求预测</span>
       <h1>把公开招聘数据，连成一条可回溯的证据链</h1>
       <p>
-        13,464 条智联招聘 2024 公开岗位样本已经入库：每条记录都带来源、批次与操作人，
+        {{ fmt(rowCount) }} 行智联招聘 2024 公开岗位样本已经入库，去重后生成
+        {{ fmt(stats.postings) }} 条招聘需求：每条记录都带来源、批次与操作人，
         统计口径可回溯到具体批次，预测结果可复算。
       </p>
 
       <div class="hero-stats">
         <router-link class="hero-stat" to="/masterdata">
-          <span>招聘记录</span>
-          <strong>13,464</strong>
-          <small>智联招聘 2024 公开岗位样本</small>
+          <span>招聘需求</span>
+          <strong>{{ fmt(stats.postings) }}</strong>
+          <small>数据集 {{ fmt(rowCount) }} 行，同键覆盖后去重</small>
         </router-link>
         <router-link class="hero-stat" to="/masterdata">
           <span>覆盖企业</span>
-          <strong>1,931</strong>
+          <strong>{{ fmt(stats.enterprises) }}</strong>
           <small>按企业名称去重</small>
         </router-link>
         <router-link class="hero-stat" to="/analysis">
           <span>覆盖城市</span>
-          <strong>270</strong>
-          <small>以长三角为主，可回溯到批次</small>
+          <strong>{{ fmt(stats.cities) }}</strong>
+          <small>以长三角为主，每个数值可回到批次</small>
         </router-link>
       </div>
     </section>
@@ -68,8 +69,9 @@
       </div>
       <div class="card">
         <p class="muted" style="margin: 0">
-          看板统计当前为首期样本规模（智联招聘 2024，2024-03-28～09-29）；接入新的导入批次后，
-          由统计快照接口刷新。预测按 1–2 年、不补造数据，样本不足时只给趋势并标注「仅供参考」。
+          看板数字直接读自数据库（重复组合按「企业+岗位+城市+发布日期」覆盖，不重复计数）；
+          数据集共 {{ fmt(rowCount) }} 行、覆盖 270 个城市，时间范围 2024-03-28～09-29。
+          预测按 1–2 年、不补造数据，样本不足时只给趋势并标注「仅供参考」。
           个人简历、联系方式等个人信息不落库、不展示。
         </p>
       </div>
@@ -78,7 +80,35 @@
 </template>
 
 <script setup lang="ts">
-// 看板负责导航与口径说明，真实数值由统计快照接口提供（T053 分析页）。
+import { computed, onMounted, ref } from 'vue'
+import { get } from '../api/client'
+
+interface Overview {
+  postings?: number
+  enterprises?: number
+  cities?: number
+  datasetRows?: number
+}
+
+// 首期数据集画像作为接口不可用时的兜底；正常情况下数字来自 data-service 的 /postings/overview。
+const FALLBACK: Required<Overview> = { postings: 13380, enterprises: 1931, cities: 270, datasetRows: 13464 }
+
+const overview = ref<Overview | null>(null)
+const stats = computed(() => ({
+  postings: overview.value?.postings ?? FALLBACK.postings,
+  enterprises: overview.value?.enterprises ?? FALLBACK.enterprises,
+  cities: overview.value?.cities ?? FALLBACK.cities
+}))
+const rowCount = computed(() => overview.value?.datasetRows ?? FALLBACK.datasetRows)
+const fmt = (value: number) => value.toLocaleString('zh-CN')
+
+onMounted(async () => {
+  try {
+    overview.value = await get<Overview>('/postings/overview')
+  } catch {
+    overview.value = null
+  }
+})
 </script>
 
 <style scoped>
