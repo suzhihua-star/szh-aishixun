@@ -98,6 +98,16 @@ export const router = createRouter({
           }
         },
         {
+          path: 'analysis',
+          name: 'analysis',
+          component: () => import('@/views/AnalysisView.vue'),
+          meta: {
+            title: '热度与关联分析',
+            menu: 'analysis',
+            roles: ['SYSTEM_ADMIN', 'SAFETY_ADMIN', 'DATA_ANALYST', 'MAJOR_LEAD', 'TEACHER']
+          }
+        },
+        {
           path: 'forecast',
           name: 'forecast',
           component: () => import('@/views/ForecastView.vue'),

@@ -405,7 +405,7 @@
   - **完成判据**：AC-07/08/10/11 的操作路径均可达
   - **来源**：`spec.md#AC-07/08/10/11`
 
-- [ ] **T053** `[AC-12]` `[Phase 5]` `[Size: M]` 实现分析页（热度热力图、趋势线、关联网络、口径说明）。
+- [x] **T053** `[AC-12]` `[Phase 5]` `[Size: M]` 实现分析页（热度热力图、趋势线、关联网络、口径说明）。
   - **文件**：`frontend/src/views/AnalysisView.vue`、`frontend/src/components/HeatMap.vue`、`frontend/src/components/TrendChart.vue`、`frontend/src/components/AssociationGraph.vue`
   - **依赖**：T049, T048
   - **验证**：切换区域/窗口后图表刷新；口径说明随图展示

@@ -126,6 +126,28 @@ export interface SkillView {
   aliasCount: number
 }
 
+/** 统计数值（对应 stat_result，T032）。 */
+export interface StatValueView {
+  entityType: string
+  entityId: number
+  regionCode: string
+  period: string
+  metricValue: number
+  rankNo: number | null
+}
+
+/** 统计快照（AC-12：数值可回溯到参与计算的批次）。 */
+export interface StatSnapshotView {
+  id: number
+  snapshotNo: string
+  metricCode: string
+  status: string
+  windowStart: string | null
+  windowEnd: string | null
+  sourceBatchIds: number[]
+  values: StatValueView[]
+}
+
 /** 待复核的 AI 抽取结果（AC-08）。 */
 export interface PendingResultView {
   id: number

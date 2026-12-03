@@ -163,3 +163,28 @@ a {
 .toolbar .input { width: auto; min-width: 180px; padding: 7px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; }
 .merge-box { margin-top: 12px; padding: 12px; border: 1px dashed #c7d2fe; border-radius: 10px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 14px; }
 .merge-box .input { min-width: 220px; padding: 7px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; }
+
+/* 热度与关联分析（T053） */
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; align-items: end; }
+.form-grid label { margin-bottom: 0; }
+.form-actions { display: flex; align-items: end; }
+.form-inline { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; }
+.form-inline label { margin-bottom: 0; }
+.form-inline input, .form-inline select { width: auto; min-width: 160px; }
+.heatmap-wrap { overflow-x: auto; }
+.heatmap { border-collapse: collapse; font-size: 12px; }
+.heatmap th, .heatmap td { border: 1px solid #e5e7eb; padding: 6px 8px; text-align: center; min-width: 64px; color: #1f2937; }
+.heatmap thead th { background: #f8fafc; font-weight: 600; }
+.heatmap .heat-corner, .heatmap .heat-label { text-align: left; background: #f8fafc; white-space: nowrap; }
+.trend-chart { width: 100%; height: auto; }
+.trend-chart .axis { stroke: #cbd5e1; stroke-width: 1; }
+.trend-chart .trend-line { fill: none; stroke: #2563eb; stroke-width: 2; }
+.trend-chart .trend-dot { fill: #2563eb; }
+.trend-chart .axis-label { font-size: 11px; fill: #6b7280; text-anchor: middle; }
+.trend-chart .axis-label-end { text-anchor: end; }
+.assoc-graph { width: 100%; height: auto; }
+.assoc-edge { stroke: #93c5fd; stroke-opacity: .55; }
+.assoc-entity { fill: #2563eb; }
+.assoc-region { fill: #f59e0b; }
+.assoc-label { font-size: 12px; fill: #374151; }
+.batch-link { margin-right: 8px; }

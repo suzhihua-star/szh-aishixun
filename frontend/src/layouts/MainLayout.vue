@@ -41,6 +41,7 @@ const ALL_MENUS = [
   { menu: 'masterdata', path: '/masterdata', label: '主数据' },
   { menu: 'reviews', path: '/reviews', label: '待复核' },
   { menu: 'skills', path: '/skills', label: '技能复核' },
+  { menu: 'analysis', path: '/analysis', label: '热度分析' },
   { menu: 'audit', path: '/audit', label: '审计日志' },
   { menu: 'forecast', path: '/forecast', label: '人才需求预测' }
 ]
