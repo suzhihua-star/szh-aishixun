@@ -28,6 +28,43 @@
          WHERE id = #{id}
     </select>
 
+    <select id="findBySourceAndHash" resultType="cn.njuit.data.persistence.ImportBatchRecord">
+        SELECT id,
+               batch_no,
+               source_id,
+               import_mode,
+               file_name,
+               file_hash,
+               total_rows,
+               success_rows,
+               failed_rows,
+               status,
+               reject_reason,
+               operator_id
+          FROM import_batch
+         WHERE source_id = #{sourceId}
+           AND file_hash = #{fileHash}
+         LIMIT 1
+    </select>
+
+    <select id="findAll" resultType="cn.njuit.data.persistence.ImportBatchRecord">
+        SELECT id,
+               batch_no,
+               source_id,
+               import_mode,
+               file_name,
+               file_hash,
+               total_rows,
+               success_rows,
+               failed_rows,
+               status,
+               reject_reason,
+               operator_id
+          FROM import_batch
+         ORDER BY id DESC
+         LIMIT #{limit}
+    </select>
+
     <update id="updateResult">
         UPDATE import_batch
            SET status = #{status},

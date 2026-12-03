@@ -52,4 +52,29 @@ public final class ImportOutcome {
     public List<String> errors() {
         return errors;
     }
+
+    // Jackson 序列化需要 JavaBean getter；保留上面的访问器供内部调用。
+    public long getBatchId() {
+        return batchId;
+    }
+
+    public String getBatchNo() {
+        return batchNo;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public int getSuccessRows() {
+        return successRows;
+    }
+
+    public int getFailedRows() {
+        return failedRows;
+    }
+
+    public List<String> getErrors() {
+        return errors;
+    }
 }

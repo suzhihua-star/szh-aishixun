@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.ArrayList;
@@ -72,6 +73,17 @@ public class ImportController {
         ImportOutcome outcome = ingestApplicationService.importBatch(new ImportCommand(
                 sourceCode, request.getFileName(), request.getFileHash(), operator, rows));
         return ResponseEntity.ok(ApiResponse.ok(outcome));
+    }
+
+    @GetMapping
+    public ResponseEntity<ApiResponse<List<BatchView>>> list(
+            @RequestParam(value = "limit", defaultValue = "50") int limit) {
+        List<ImportBatchRecord> records = importBatchMapper.findAll(Math.max(1, Math.min(limit, 200)));
+        List<BatchView> views = new ArrayList<BatchView>();
+        for (ImportBatchRecord record : records) {
+            views.add(new BatchView(record));
+        }
+        return ResponseEntity.ok(ApiResponse.ok(views));
     }
 
     @GetMapping("/{id}")

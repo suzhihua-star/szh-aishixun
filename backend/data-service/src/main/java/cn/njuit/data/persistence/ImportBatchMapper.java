@@ -15,6 +15,11 @@ public interface ImportBatchMapper {
 
     ImportBatchRecord findById(@Param("id") long id);
 
+    ImportBatchRecord findBySourceAndHash(@Param("sourceId") long sourceId,
+                                         @Param("fileHash") String fileHash);
+
+    java.util.List<ImportBatchRecord> findAll(@Param("limit") int limit);
+
     int updateResult(@Param("id") long id,
                      @Param("status") String status,
                      @Param("successRows") int successRows,

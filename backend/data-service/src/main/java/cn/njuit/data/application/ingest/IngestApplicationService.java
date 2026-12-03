@@ -100,7 +100,19 @@ public class IngestApplicationService {
         batch.setFailedRows(0);
         batch.setStatus("VALIDATING");
         batch.setOperatorId(command.operatorId());
-        importBatchMapper.insert(batch);
+        try {
+            importBatchMapper.insert(batch);
+        } catch (org.springframework.dao.DuplicateKeyException duplicate) {
+            // INV-08：同一来源的同一文件只入库一次；重复提交返回既有批次，不报错。
+            ImportBatchRecord existing = importBatchMapper.findBySourceAndHash(
+                    record.getId(), command.fileHash());
+            if (existing == null) {
+                throw duplicate;
+            }
+            return new ImportOutcome(existing.getId(), existing.getBatchNo(), existing.getStatus(),
+                    existing.getSuccessRows(), existing.getFailedRows(),
+                    Collections.singletonList("同一来源同一文件已入库，返回既有批次（INV-08）"));
+        }
         if (batch.getId() == null) {
             throw new IllegalStateException("批次创建失败：未取得自增主键");
         }
