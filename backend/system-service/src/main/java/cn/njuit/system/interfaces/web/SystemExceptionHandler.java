@@ -3,6 +3,8 @@ package cn.njuit.system.interfaces.web;
 import cn.njuit.common.web.ApiResponse;
 import cn.njuit.common.web.ErrorCode;
 import cn.njuit.system.application.audit.AuditUnavailableException;
+import cn.njuit.system.application.review.ReviewSelfDeniedException;
+import java.util.NoSuchElementException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -26,6 +28,27 @@ public class SystemExceptionHandler {
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ApiResponse<Void>> onInvalidArgument(IllegalArgumentException ex) {
         ErrorCode code = ErrorCode.INVALID_ARGUMENT;
+        return ResponseEntity.status(code.httpStatus())
+                .body(ApiResponse.error(code, ex.getMessage()));
+    }
+
+    @ExceptionHandler(NoSuchElementException.class)
+    public ResponseEntity<ApiResponse<Void>> onNotFound(NoSuchElementException ex) {
+        ErrorCode code = ErrorCode.NOT_FOUND;
+        return ResponseEntity.status(code.httpStatus())
+                .body(ApiResponse.error(code, ex.getMessage()));
+    }
+
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<ApiResponse<Void>> onStateConflict(IllegalStateException ex) {
+        ErrorCode code = ErrorCode.STATE_CONFLICT;
+        return ResponseEntity.status(code.httpStatus())
+                .body(ApiResponse.error(code, ex.getMessage()));
+    }
+
+    @ExceptionHandler(ReviewSelfDeniedException.class)
+    public ResponseEntity<ApiResponse<Void>> onSelfReviewDenied(ReviewSelfDeniedException ex) {
+        ErrorCode code = ex.errorCode();
         return ResponseEntity.status(code.httpStatus())
                 .body(ApiResponse.error(code, ex.getMessage()));
     }
