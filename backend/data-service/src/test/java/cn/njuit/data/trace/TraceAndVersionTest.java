@@ -4,6 +4,8 @@ import cn.njuit.data.application.ingest.ImportCommand;
 import cn.njuit.data.application.ingest.ImportOutcome;
 import cn.njuit.data.application.ingest.ImportRow;
 import cn.njuit.data.application.ingest.IngestApplicationService;
+import cn.njuit.data.application.masterdata.PostingQueryService;
+import cn.njuit.data.application.masterdata.PostingSummary;
 import cn.njuit.data.application.trace.PostingTrace;
 import cn.njuit.data.application.trace.PostingTraceService;
 import cn.njuit.data.application.trace.PostingVersion;
@@ -61,6 +63,9 @@ class TraceAndVersionTest {
 
     @Autowired
     private PostingTraceService traceService;
+
+    @Autowired
+    private PostingQueryService postingQueryService;
 
     @Autowired
     private JdbcTemplate jdbc;
@@ -147,6 +152,21 @@ class TraceAndVersionTest {
     @Test
     void traceRejectsUnknownPosting() {
         assertThrows(IllegalArgumentException.class, () -> traceService.trace(999999L));
+    }
+
+    @Test
+    void masterDataListShowsPostingsWithSourceAndBatch() {
+        seedSource("ZLIST", true);
+        service.importBatch(command("ZLIST", 91L, row(1, "ACME", "JavaDev", "JS", "NJ",
+                LocalDate.of(2024, 3, 28), 8000, 12000)));
+
+        List<PostingSummary> rows = postingQueryService.list("ACME", 20);
+
+        assertEquals(1, rows.size());
+        assertEquals("ACME", rows.get(0).getEnterpriseName());
+        assertEquals("JavaDev", rows.get(0).getJobName());
+        assertNotNull(rows.get(0).getSourceCode());
+        assertNotNull(rows.get(0).getBatchNo());
     }
 
     private long seedSource(String code, boolean authorized) {

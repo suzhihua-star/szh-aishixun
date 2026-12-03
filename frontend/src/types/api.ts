@@ -194,3 +194,15 @@ export interface PendingResultView {
   reviewStatus: ReviewStatus
   modelVersion: string
 }
+
+/** 主数据列表行（AC-05 的浏览入口）。 */
+export interface PostingSummary {
+  id: number
+  enterpriseName: string
+  jobName: string
+  city: string
+  publishDate: string | null
+  sourceCode: string
+  sourceName: string
+  batchNo: string | null
+}

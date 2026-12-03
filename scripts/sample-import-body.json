@@ -1,0 +1,52 @@
+{
+  "sourceCode": "ZL2024",
+  "fileName": "sample-import.csv",
+  "fileHash": "sample-import-csv-v1-2024-demo",
+  "operatorId": 1,
+  "rows": [
+    {
+      "rowNo": 1,
+      "enterpriseName": "京北方信息技术股份有限公司",
+      "jobName": "Java开发工程师",
+      "province": "北京",
+      "city": "北京",
+      "publishDate": "2024-05-11",
+      "description": "负责银行核心系统的Java服务开发与联调，熟悉Spring Boot、MySQL与分布式缓存。",
+      "salaryMin": 12000,
+      "salaryMax": 20000
+    },
+    {
+      "rowNo": 2,
+      "enterpriseName": "京北方信息技术股份有限公司",
+      "jobName": "前端开发工程师",
+      "province": "北京",
+      "city": "北京",
+      "publishDate": "2024-05-12",
+      "description": "负责管理后台前端页面开发，熟悉Vue3、TypeScript与可视化图表。",
+      "salaryMin": 10000,
+      "salaryMax": 16000
+    },
+    {
+      "rowNo": 3,
+      "enterpriseName": "合肥泰盈信息科技有限公司",
+      "jobName": "软件测试工程师",
+      "province": "安徽",
+      "city": "合肥",
+      "publishDate": "2024-04-18",
+      "description": "负责招聘平台功能测试与自动化脚本维护，熟悉接口测试与缺陷跟踪流程。",
+      "salaryMin": 7000,
+      "salaryMax": 11000
+    },
+    {
+      "rowNo": 4,
+      "enterpriseName": "浪潮通用软件有限公司",
+      "jobName": "产品经理",
+      "province": "山东",
+      "city": "济南",
+      "publishDate": "2024-06-02",
+      "description": "负责产业数据产品的需求分析与版本规划，输出原型与验收标准并推动落地。",
+      "salaryMin": 12000,
+      "salaryMax": 18000
+    }
+  ]
+}
