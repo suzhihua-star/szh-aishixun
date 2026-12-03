@@ -113,7 +113,9 @@ Write-Host '[6/6] 启动前端开发服务器（5173）...'
 $env:VITE_PROXY_TARGET = "http://localhost:$GatewayPort"
 $pnpm = (Get-Command pnpm.cmd -ErrorAction SilentlyContinue).Source
 if (-not $pnpm) { throw '未找到 pnpm.cmd，请先在 frontend 目录执行 pnpm install' }
-$web = Start-Process -FilePath $pnpm -ArgumentList @('dev', '--host', '127.0.0.1') -WorkingDirectory $frontend `
+$web = Start-Process -FilePath 'cmd.exe' `
+    -ArgumentList '/c', "set VITE_PROXY_TARGET=http://localhost:$GatewayPort&& pnpm dev --host 127.0.0.1" `
+    -WorkingDirectory $frontend `
     -RedirectStandardOutput (Join-Path $logs 'frontend.out.log') `
     -RedirectStandardError (Join-Path $logs 'frontend.err.log') -WindowStyle Hidden -PassThru
 Write-Host "      frontend 启动中（pid=$($web.Id)）"

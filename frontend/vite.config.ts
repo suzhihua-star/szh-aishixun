@@ -17,7 +17,17 @@ export default defineConfig({
     proxy: {
       '/api': {
         target: proxyTarget,
-        changeOrigin: true
+        changeOrigin: true,
+        configure: (proxy) => {
+          // Node 24 的 http 客户端对 `Connection: close` 后跟随数据体非常严格，
+          // Spring Cloud Gateway 复用了这条连接，浏览器/代理会报 500。去掉该头并保持长连接。
+          proxy.on('proxyReq', (proxyReq) => {
+            proxyReq.setHeader('Connection', 'keep-alive')
+          })
+          proxy.on('proxyRes', (proxyRes) => {
+            delete proxyRes.headers.connection
+          })
+        }
       }
     }
   },
