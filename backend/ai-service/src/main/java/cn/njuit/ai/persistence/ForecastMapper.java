@@ -55,5 +55,14 @@ public interface ForecastMapper {
 
     Map<String, Object> findAlertByResult(@Param("forecastResultId") Long forecastResultId);
 
+    List<Map<String, Object>> findAlerts(@Param("status") String status, @Param("limit") int limit);
+
+    Map<String, Object> findAlert(@Param("id") Long id);
+
+    int closeAlert(@Param("id") Long id,
+                   @Param("status") String status,
+                   @Param("closedBy") Long closedBy,
+                   @Param("reason") String reason);
+
     Map<String, Object> findSnapshot(@Param("id") Long id);
 }

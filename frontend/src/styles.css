@@ -188,3 +188,9 @@ a {
 .assoc-region { fill: #f59e0b; }
 .assoc-label { font-size: 12px; fill: #374151; }
 .batch-link { margin-right: 8px; }
+
+/* 预测与预警（T054） */
+.input { width: auto; min-width: 160px; padding: 7px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; }
+.confirm-box { border-color: #93c5fd; background: #eff6ff; }
+.badge-warn { background: #fef3c7; color: #92400e; }
+.table .link { padding: 0 4px; }

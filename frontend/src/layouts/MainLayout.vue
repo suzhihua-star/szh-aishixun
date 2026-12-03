@@ -43,7 +43,8 @@ const ALL_MENUS = [
   { menu: 'skills', path: '/skills', label: '技能复核' },
   { menu: 'analysis', path: '/analysis', label: '热度分析' },
   { menu: 'audit', path: '/audit', label: '审计日志' },
-  { menu: 'forecast', path: '/forecast', label: '人才需求预测' }
+  { menu: 'forecast', path: '/forecast', label: '人才需求预测' },
+  { menu: 'alerts', path: '/alerts', label: '预警清单' }
 ]
 
 /** 只渲染当前角色可进入的入口；直接输入 URL 由路由守卫拦截。 */

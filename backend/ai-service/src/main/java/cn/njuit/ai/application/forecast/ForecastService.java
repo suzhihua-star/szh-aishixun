@@ -19,6 +19,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Set;
 
 /**
@@ -120,7 +121,25 @@ public class ForecastService {
         view.setStatus("PUBLISHED");
         view.setModelVersion(modelCode + "/" + modelVersion);
         view.setRowCount(values.length);
+        view.setHorizonYears(horizonYears);
         view.setResults(forecastMapper.findResults(snapshot.getId()));
+        return view;
+    }
+
+    /** 读取已发布的预测快照与其结果（T054 排行与复算入口）。 */
+    public ForecastPublishView load(Long snapshotId) {
+        Map<String, Object> snapshot = forecastMapper.findSnapshot(snapshotId);
+        if (snapshot == null) {
+            throw new NoSuchElementException("预测快照不存在：" + snapshotId);
+        }
+        ForecastPublishView view = new ForecastPublishView();
+        view.setSnapshotId(snapshotId);
+        view.setSnapshotNo((String) snapshot.get("snapshotNo"));
+        view.setStatus((String) snapshot.get("status"));
+        view.setRowCount(snapshot.get("rowCount") == null ? 0 : ((Number) snapshot.get("rowCount")).intValue());
+        view.setHorizonYears(snapshot.get("horizonYears") == null ? 0
+                : ((Number) snapshot.get("horizonYears")).intValue());
+        view.setResults(forecastMapper.findResults(snapshotId));
         return view;
     }
 

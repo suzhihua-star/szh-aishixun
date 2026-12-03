@@ -1,42 +1,101 @@
 <template>
   <section>
     <h2>人才需求预测</h2>
-    <p class="muted">输出数值、区间与方法说明；样本不足时只给趋势参考（AC-13 / INV-03）。</p>
-    <form class="card" @submit.prevent="load">
-      <label>预测快照 ID<input v-model.number="snapshotId" type="number" min="1" required /></label>
-      <button class="button">加载</button>
+    <p class="muted">输出数值、预测区间与方法说明；样本不足时只给趋势参考（AC-13 / AC-14 / INV-03）。</p>
+
+    <form class="card form-grid" @submit.prevent="askConfirm">
+      <label>对象类型
+        <select v-model="form.entityType">
+          <option value="SKILL">技能</option>
+          <option value="JOB">岗位</option>
+        </select>
+      </label>
+      <label>对象 ID<input v-model.number="form.entityId" type="number" min="1" required /></label>
+      <label>区域<input v-model.trim="form.regionCode" placeholder="江苏/南京" required /></label>
+      <label>预测年限
+        <select v-model.number="form.horizonYears">
+          <option :value="1">1 年</option>
+          <option :value="2">2 年</option>
+        </select>
+      </label>
+      <label>模型编码<input v-model.trim="form.modelCode" placeholder="LINEAR" required /></label>
+      <label>模型版本<input v-model.trim="form.modelVersion" placeholder="v1" required /></label>
+      <label>数据截止<input v-model="form.dataCutoff" type="date" required /></label>
+      <div class="form-actions"><button class="button" :disabled="store.loading">发起预测</button></div>
+    </form>
+
+    <div v-if="pending" class="card confirm-box">
+      <p>确认发布？对象 {{ form.entityType }} #{{ form.entityId }}，区域 {{ form.regionCode }}，{{ form.horizonYears }} 年，模型 {{ form.modelCode }}/{{ form.modelVersion }}。</p>
+      <p class="note">发布后会绑定模型版本与输入快照，可被复算（INV-03）。</p>
+      <div class="form-actions">
+        <button class="button" :disabled="store.loading" @click="confirmPublish">确认发布</button>
+        <button class="button ghost" @click="pending = false">取消</button>
+      </div>
+    </div>
+
+    <form class="card form-inline" @submit.prevent="loadById">
+      <label>按快照 ID 加载<input v-model.number="snapshotId" type="number" min="1" required /></label>
+      <button class="button" :disabled="store.loading">加载</button>
     </form>
 
     <p v-if="store.error" class="error">{{ store.error }}</p>
-    <p v-if="store.loading" class="muted">加载中…</p>
+    <p v-if="store.loading" class="muted">处理中…</p>
 
-    <div v-if="store.snapshot" class="card">
-      <p>模型 #{{ store.snapshot.modelId }} ｜ 状态 {{ store.snapshot.status }} ｜ 样本 {{ store.snapshot.sampleSize }} ｜ 预测期 {{ store.snapshot.horizonYears }} 年</p>
-      <p v-if="!store.hasInterval" class="warning">部分实体样本不足：仅展示趋势，不给出数值承诺。</p>
-      <table class="table">
-        <thead><tr><th>对象</th><th>区域</th><th>年份</th><th>预测</th><th>方法</th></tr></thead>
-        <tbody>
-          <tr v-for="(row, index) in store.results" :key="index">
-            <td>{{ row.entityType }} #{{ row.entityId }}</td>
-            <td>{{ row.regionCode }}</td>
-            <td>{{ row.forecastYear }}</td>
-            <td>{{ store.label(row) }}</td>
-            <td class="muted">{{ row.methodNote }}</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <template v-if="store.snapshot">
+      <div class="card">
+        <h3>快照 {{ store.snapshot.snapshotNo }}</h3>
+        <p class="note">状态 {{ store.snapshot.status }} ｜ 样本 {{ store.snapshot.rowCount }} ｜ 预测 {{ store.snapshot.horizonYears }} 年 ｜ 模型 {{ store.snapshot.modelVersion || '—' }}</p>
+        <p v-if="!store.hasInterval" class="warning">部分对象样本不足：仅展示趋势，不承诺数值。</p>
+        <div class="toolbar">
+          <button class="button ghost" :disabled="store.loading" @click="recalc">按快照复算</button>
+          <router-link class="button ghost" to="/alerts">查看预警清单</router-link>
+        </div>
+        <ForecastTable :results="store.ranking" :label="store.label" />
+      </div>
+    </template>
+    <p v-else-if="!store.loading" class="note">还没有预测快照：填写对象与区域后发起一次预测。</p>
   </section>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { reactive, ref } from 'vue'
+import ForecastTable from '../components/ForecastTable.vue'
 import { useForecastStore } from '../stores/forecast'
+import type { ForecastPublishRequest } from '../types/api'
 
 const store = useForecastStore()
 const snapshotId = ref<number>(1)
+const pending = ref(false)
 
-function load(): void {
-  store.load(snapshotId.value)
+const form = reactive<ForecastPublishRequest>({
+  entityType: 'SKILL',
+  entityId: 1,
+  regionCode: '江苏/南京',
+  horizonYears: 1,
+  modelCode: 'LINEAR',
+  modelVersion: 'v1',
+  dataCutoff: '',
+  operatorId: 0
+})
+
+function askConfirm(): void {
+  pending.value = true
+}
+
+async function confirmPublish(): Promise<void> {
+  const ok = await store.publish({ ...form })
+  if (ok) {
+    pending.value = false
+  }
+}
+
+function loadById(): void {
+  void store.load(snapshotId.value)
+}
+
+function recalc(): void {
+  if (store.snapshot) {
+    void store.recalc(store.snapshot.snapshotId)
+  }
 }
 </script>

@@ -412,7 +412,7 @@
   - **完成判据**：AC-12 的可回溯入口（查看批次）存在
   - **来源**：`spec.md#AC-12`
 
-- [ ] **T054** `[AC-13]` `[AC-15]` `[Phase 5]` `[Size: M]` 实现预测页（发起、发布、复算、排行、预警清单与关闭）。
+- [x] **T054** `[AC-13]` `[AC-15]` `[Phase 5]` `[Size: M]` 实现预测页（发起、发布、复算、排行、预警清单与关闭）。
   - **文件**：`frontend/src/views/ForecastView.vue`、`frontend/src/views/AlertListView.vue`、`frontend/src/components/ForecastTable.vue`
   - **依赖**：T049, T048
   - **验证**：预测行展示数值+区间+方法说明；样本不足时展示「仅供参考」标签

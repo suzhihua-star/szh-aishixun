@@ -39,8 +39,8 @@ public class ForecastController {
     }
 
     @GetMapping("/{snapshotId}")
-    public ApiResponse<Map<String, Object>> get(@PathVariable("snapshotId") Long snapshotId) {
-        return ApiResponse.ok(forecastService.recalc(snapshotId, Long.valueOf(0)));
+    public ApiResponse<ForecastPublishView> get(@PathVariable("snapshotId") Long snapshotId) {
+        return ApiResponse.ok(forecastService.load(snapshotId));
     }
 
     /** 发布请求：entityType ∈ {JOB, SKILL}，horizonYears ∈ {1, 2}。 */

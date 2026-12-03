@@ -83,25 +83,57 @@ export interface TraceResponse {
   versions: VersionView[]
 }
 
-export interface ForecastView {
-  snapshotId: number
-  modelId: number
-  status: string
-  horizonYears: number
-  sampleSize: number
-  results: ForecastResultView[]
-}
-
-export interface ForecastResultView {
-  entityType: string
-  entityId: number
-  regionCode: string
+export interface ForecastResultRow {
+  id: number
   forecastYear: number
   value: number | null
   lowerBound: number | null
   upperBound: number | null
-  insufficient: boolean
-  methodNote: string
+  status: string
+  insufficientFlag: boolean
+  methodNote: string | null
+  recomputeValue: number | null
+  recomputeDiff: number | null
+}
+
+/** 预测快照与结果（AC-13：数值 + 区间 + 方法说明）。 */
+export interface ForecastSnapshotView {
+  snapshotId: number
+  snapshotNo: string
+  status: string
+  modelVersion: string | null
+  rowCount: number
+  horizonYears: number
+  results: ForecastResultRow[]
+}
+
+export interface ForecastPublishRequest {
+  entityType: 'JOB' | 'SKILL'
+  entityId: number
+  regionCode: string
+  horizonYears: 1 | 2
+  modelCode: string
+  modelVersion: string
+  dataCutoff: string
+  operatorId: number
+}
+
+/** 预警（AC-15：对象、方向、幅度与判断依据）。 */
+export interface AlertView {
+  id: number
+  alertType: string
+  entityType: string
+  entityId: number | null
+  regionCode: string | null
+  direction: 'UP' | 'DOWN'
+  magnitude: number
+  thresholdJson: string
+  basis: string
+  forecastResultId: number | null
+  status: 'OPEN' | 'ACKED' | 'CLOSED' | 'FALSE_POSITIVE'
+  closedBy: number | null
+  closedAt: string | null
+  closeReason: string | null
 }
 
 export type ReviewStatus = 'PENDING' | 'APPROVED' | 'REJECTED'

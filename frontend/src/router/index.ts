@@ -108,6 +108,16 @@ export const router = createRouter({
           }
         },
         {
+          path: 'alerts',
+          name: 'alerts',
+          component: () => import('@/views/AlertListView.vue'),
+          meta: {
+            title: '预警清单',
+            menu: 'alerts',
+            roles: ['SYSTEM_ADMIN', 'SAFETY_ADMIN', 'DATA_ANALYST', 'MAJOR_LEAD', 'TEACHER']
+          }
+        },
+        {
           path: 'forecast',
           name: 'forecast',
           component: () => import('@/views/ForecastView.vue'),

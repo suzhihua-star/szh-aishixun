@@ -14,6 +14,7 @@ public class ForecastPublishView {
     private String status;
     private String modelVersion;
     private int rowCount;
+    private int horizonYears;
     private List<Map<String, Object>> results = new ArrayList<Map<String, Object>>();
 
     public Long getSnapshotId() {
@@ -54,6 +55,14 @@ public class ForecastPublishView {
 
     public void setRowCount(int rowCount) {
         this.rowCount = rowCount;
+    }
+
+    public int getHorizonYears() {
+        return horizonYears;
+    }
+
+    public void setHorizonYears(int horizonYears) {
+        this.horizonYears = horizonYears;
     }
 
     public List<Map<String, Object>> getResults() {

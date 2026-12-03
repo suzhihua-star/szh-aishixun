@@ -55,6 +55,7 @@
     <select id="findResults" resultType="java.util.Map">
         SELECT id, forecast_year AS forecastYear, value, lower_bound AS lowerBound,
                upper_bound AS upperBound, status, insufficient_flag AS insufficientFlag,
+               method_note AS methodNote,
                recompute_value AS recomputeValue, recompute_diff AS recomputeDiff
         FROM forecast_result
         WHERE snapshot_id = #{snapshotId}
@@ -104,4 +105,30 @@
         FROM forecast_snapshot
         WHERE id = #{id}
     </select>
+
+    <select id="findAlerts" resultType="java.util.Map">
+        SELECT id, alert_type AS alertType, entity_type AS entityType, entity_id AS entityId,
+               region_code AS regionCode, direction, magnitude, threshold_json AS thresholdJson,
+               basis, forecast_result_id AS forecastResultId, status,
+               closed_by AS closedBy, closed_at AS closedAt, close_reason AS closeReason
+        FROM alert
+        WHERE (#{status} IS NULL OR status = #{status})
+        ORDER BY id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="findAlert" resultType="java.util.Map">
+        SELECT id, alert_type AS alertType, entity_type AS entityType, entity_id AS entityId,
+               region_code AS regionCode, direction, magnitude, threshold_json AS thresholdJson,
+               basis, forecast_result_id AS forecastResultId, status,
+               closed_by AS closedBy, closed_at AS closedAt, close_reason AS closeReason
+        FROM alert
+        WHERE id = #{id}
+    </select>
+
+    <update id="closeAlert">
+        UPDATE alert
+        SET status = #{status}, closed_by = #{closedBy}, closed_at = NOW(3), close_reason = #{reason}
+        WHERE id = #{id} AND status IN ('OPEN', 'ACKED')
+    </update>
 </mapper>
