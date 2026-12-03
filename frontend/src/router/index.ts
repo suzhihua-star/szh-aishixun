@@ -126,6 +126,11 @@ export const router = createRouter({
       ]
     },
     {
+      // 兼容旧链接与外部跳转：看板就是根路径。
+      path: '/dashboard',
+      redirect: '/'
+    },
+    {
       path: '/403',
       name: 'forbidden',
       component: () => import('@/views/ForbiddenView.vue'),

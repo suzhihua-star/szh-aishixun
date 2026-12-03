@@ -2,10 +2,10 @@
 
 | 项 | 内容 |
 |---|---|
-| 状态 | 草案（v0.4 修订，待评审） |
-| 日期 | 2026-11-30 |
-| 版本 | v0.4（v0.2 微服务化，v0.3 轻量化，v0.4 接入智联招聘 2024 数据集 13,464 条） |
-| 关联 | spec.md v0.3、db-design.md v0.3、constitution.md v0.1、tasks.md |
+| 状态 | 草案（v0.5 修订，待评审） |
+| 日期 | 2026-12-03 |
+| 版本 | v0.5（v0.2 微服务化，v0.3 轻量化，v0.4 接入智联招聘 2024 数据集 13,464 条，v0.5 开发代理默认端口与登录链路修复） |
+| 关联 | spec.md v0.5、db-design.md v0.4、constitution.md v0.1、tasks.md |
 | 下游 | docs/api-contract.md（接口骨架）、docs/prompts/ai-business-prompts.md（AI 提示词资产） |
 
 > B1 已裁决（2026-11-27）：首版交付规格、原型与可运行实现，按 `tasks.md` 的 7 个 Phase 执行。

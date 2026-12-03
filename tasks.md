@@ -3,9 +3,9 @@
 | 项 | 内容 |
 |---|---|
 | 项目 | 产业数据库与人才需求预测系统 |
-| 版本 | v0.4（2026-11-30，接入智联招聘 2024 数据集） |
-| 状态 | 待执行（B1 已裁决：按实现拆全量） |
-| 输入 | `spec.md` v0.4、`plan.md` v0.4、`db-design.md` v0.4、`constitution.md`、`AGENTS.md`、`docs/api-contract.md`、`docs/prompts/ai-business-prompts.md` |
+| 版本 | v0.5（2026-12-03，登录页品牌化与代理修复，T053/T054 已交付） |
+| 状态 | 执行中（T001–T054 已完成；B1 已裁决：按实现拆全量） |
+| 输入 | `spec.md` v0.5、`plan.md` v0.5、`db-design.md` v0.4、`constitution.md`、`AGENTS.md`、`docs/api-contract.md`、`docs/prompts/ai-business-prompts.md` |
 | 执行 | 用 `code-execute` 按 `TASK_ID` 区间执行（如 `T001–T011`） |
 
 ## 0. 前置预检报告

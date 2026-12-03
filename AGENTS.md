@@ -84,7 +84,8 @@ deploy/              Docker Compose、Nginx 配置
 
 ## 8. 当前状态
 
-- 文档：`spec.md` v0.4（6 角色 / 10 条 INV / AC-01..27）、`constitution.md` v0.1、`plan.md` v0.4（微服务、轻量）、`db-design.md` v0.4（38 表 / 4 schema）、`tasks.md` v0.4（T001–T078）、`docs/api-contract.md`、`docs/prompts/ai-business-prompts.md` v1.0.0。
-- 代码未初始化；B1 已裁决（2026-11-27），首版含实现，按 `tasks.md` 的 7 个 Phase 推进。
+- 文档：`spec.md` v0.5（6 角色 / 10 条 INV / AC-01..27）、`constitution.md` v0.1、`plan.md` v0.5（微服务、轻量）、`db-design.md` v0.4（38 表 / 4 schema）、`tasks.md` v0.5（T001–T078，已勾选 T001–T054）、`docs/api-contract.md`、`docs/prompts/ai-business-prompts.md` v1.0.0。
+- 代码：common / gateway / system / data / ai / curriculum 六模块已可运行；后端 98 例、前端 18 例测试通过；`scripts/start-demo.ps1` 一键起 MySQL 容器、五个服务、Vite。
+- 本机演示端口：网关 18080（8080 被其他服务占用）、system 8081、data 8082、ai 8083、curriculum 8084、前端 5173；前端开发代理默认 `http://127.0.0.1:18080`（`.env.development`，可用 `VITE_PROXY_TARGET` 覆盖）。
 - 首期数据为智联招聘数据库 2024（13,464 行 × 19 列，2024-03-28～09-29）；CnOpenData 325 条作为补充样本。预测按 1–2 年、不补造数据。
-- 头号阻塞：TBD-01 合规数据源清单与授权方式，决定 D1 组数据底座是否成立。
+- 待办：T055–T057（课程/案例、年度建议、审计管理页）与 T058–T078；`db-design.md` 仍为 v0.4（表结构未受本轮 UI 改动影响）。

@@ -1,7 +1,13 @@
 <template>
   <div class="layout">
     <aside class="sidebar">
-      <div class="brand">产业数据库</div>
+      <router-link class="brand" to="/">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-copy">
+          <strong>产业人才数据平台</strong>
+          <small>长三角 · 软件与信息技术</small>
+        </span>
+      </router-link>
       <nav>
         <router-link
           v-for="item in visibleMenus"
@@ -56,3 +62,38 @@ function logout(): void {
   router.push('/login')
 }
 </script>
+
+<style scoped>
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 18px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.brand-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: linear-gradient(135deg, #38bdf8, #1d4ed8);
+  box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.12);
+}
+
+.brand-copy {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.35;
+}
+
+.brand-copy strong {
+  font-size: 15px;
+  letter-spacing: 0.04em;
+}
+
+.brand-copy small {
+  color: var(--muted);
+  font-size: 11px;
+}
+</style>
