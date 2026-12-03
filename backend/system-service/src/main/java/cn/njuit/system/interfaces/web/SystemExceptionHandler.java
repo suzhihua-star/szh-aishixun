@@ -4,6 +4,7 @@ import cn.njuit.common.web.ApiResponse;
 import cn.njuit.common.web.ErrorCode;
 import cn.njuit.system.application.audit.AuditUnavailableException;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -20,5 +21,19 @@ public class SystemExceptionHandler {
         ErrorCode code = ex.errorCode();
         return ResponseEntity.status(code.httpStatus())
                 .body(ApiResponse.error(code, "审计服务不可用，操作已拒绝"));
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ApiResponse<Void>> onInvalidArgument(IllegalArgumentException ex) {
+        ErrorCode code = ErrorCode.INVALID_ARGUMENT;
+        return ResponseEntity.status(code.httpStatus())
+                .body(ApiResponse.error(code, ex.getMessage()));
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ApiResponse<Void>> onAccessDenied(AccessDeniedException ex) {
+        ErrorCode code = ErrorCode.FORBIDDEN;
+        return ResponseEntity.status(code.httpStatus())
+                .body(ApiResponse.error(code, ex.getMessage()));
     }
 }

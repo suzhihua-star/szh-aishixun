@@ -1,0 +1,14 @@
+-- 允许宿主机上的服务用 root 连接（仅本地演示环境）。
+CREATE USER IF NOT EXISTS 'root'@'%' IDENTIFIED BY 'rootpw';
+GRANT ALL PRIVILEGES ON *.* TO 'root'@'%' WITH GRANT OPTION;
+FLUSH PRIVILEGES;
+
+-- 干净的四个库（演示环境重置；不会重复执行 DROP，除非手工执行本文件）。
+DROP DATABASE IF EXISTS system_db;
+DROP DATABASE IF EXISTS data_db;
+DROP DATABASE IF EXISTS ai_db;
+DROP DATABASE IF EXISTS curriculum_db;
+CREATE DATABASE system_db CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+CREATE DATABASE data_db CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+CREATE DATABASE ai_db CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+CREATE DATABASE curriculum_db CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;

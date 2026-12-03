@@ -2,7 +2,9 @@ import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 
-// 开发期 /api 代理到 gateway（8080），页面代码里只出现相对路径 /api/v1/...。
+// 开发期 /api 代理到 gateway；端口可用 VITE_PROXY_TARGET 覆盖（本机 8080 常被占用）。
+const proxyTarget = process.env.VITE_PROXY_TARGET || 'http://localhost:8080'
+
 export default defineConfig({
   plugins: [vue()],
   resolve: {
@@ -14,7 +16,7 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': {
-        target: 'http://localhost:8080',
+        target: proxyTarget,
         changeOrigin: true
       }
     }

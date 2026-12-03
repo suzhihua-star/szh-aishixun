@@ -9,6 +9,9 @@ node_modules/
 dist/
 *.class
 
+# 本地运行日志与进程号
+logs/
+
 # IDE / OS
 .idea/
 .vscode/

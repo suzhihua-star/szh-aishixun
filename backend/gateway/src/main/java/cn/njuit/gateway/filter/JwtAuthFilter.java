@@ -80,7 +80,7 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
         if (userId == null || userId.trim().isEmpty()) {
             return unauthorized(exchange);
         }
-        String roles = claims.get("roles", String.class);
+        String roles = rolesAsCsv(claims.get("roles"));
         ServerHttpRequest mutated = exchange.getRequest().mutate()
                 .headers(headers -> {
                     headers.remove(USER_ID_HEADER);
@@ -92,6 +92,27 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
                 })
                 .build();
         return chain.filter(exchange.mutate().request(mutated).build());
+    }
+
+    /** JWT 里的 roles 是数组，统一转成逗号分隔字符串透传；单值/空值也兼容。 */
+    private String rolesAsCsv(Object claim) {
+        if (claim == null) {
+            return null;
+        }
+        if (claim instanceof List) {
+            StringBuilder builder = new StringBuilder();
+            for (Object item : (List<?>) claim) {
+                if (item == null) {
+                    continue;
+                }
+                if (builder.length() > 0) {
+                    builder.append(',');
+                }
+                builder.append(item.toString());
+            }
+            return builder.toString();
+        }
+        return claim.toString();
     }
 
     private boolean isWhitelisted(String path) {
