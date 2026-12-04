@@ -4,6 +4,7 @@ import cn.njuit.common.web.ErrorCode;
 import cn.njuit.data.domain.ingest.AuthorizationDecision;
 import cn.njuit.data.domain.ingest.DataSource;
 import cn.njuit.data.domain.ingest.DedupPolicy;
+import cn.njuit.data.domain.ingest.ImportIdempotencyPolicy;
 import cn.njuit.data.domain.ingest.PostingFingerprint;
 import cn.njuit.data.domain.ingest.SourceAuthorizationPolicy;
 import cn.njuit.data.domain.ingest.SourceStatus;
@@ -53,6 +54,7 @@ public class IngestApplicationService {
     private final ReviewGateway reviewGateway;
     private final SourceAuthorizationPolicy authorizationPolicy = new SourceAuthorizationPolicy();
     private final DedupPolicy dedupPolicy = new DedupPolicy();
+    private final ImportIdempotencyPolicy idempotencyPolicy = new ImportIdempotencyPolicy();
 
     public IngestApplicationService(DataSourceMapper dataSourceMapper,
                                     ImportBatchMapper importBatchMapper,
@@ -113,6 +115,11 @@ public class IngestApplicationService {
             ImportBatchRecord existing = importBatchMapper.findBySourceAndHash(
                     record.getId(), command.fileHash());
             if (existing == null) {
+                throw duplicate;
+            }
+            // 交策略显式裁决，避免隐式依赖「撞唯一键」这一副作用（AC-23）。
+            if (idempotencyPolicy.decide(Long.valueOf(existing.getId()), record.getSourceCode(),
+                    command.fileHash()) != ImportIdempotencyPolicy.Decision.REUSE) {
                 throw duplicate;
             }
             return new ImportOutcome(existing.getId(), existing.getBatchNo(), existing.getStatus(),

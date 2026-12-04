@@ -510,14 +510,14 @@
 
 ## 8.5 Phase 2–3 补强任务（AC-23..26，按标签在对应 Phase 执行）
 
-- [ ] **T067** `[AC-23]` `[Phase 2]` `[Size: S]` 编写导入幂等策略测试：同源同文件二次提交返回既有批次、指纹不同则新建、跨源同文件不互斥。
+- [x] **T067** `[AC-23]` `[Phase 2]` `[Size: S]` 编写导入幂等策略测试：同源同文件二次提交返回既有批次、指纹不同则新建、跨源同文件不互斥。
   - **文件**：`backend/data-service/src/test/java/cn/njuit/data/domain/ingest/ImportIdempotencyPolicyTest.java`
   - **依赖**：T005
   - **验证**：3 条用例断言返回既有 `batch_id` / 新建 / 不冲突
   - **完成判据**：覆盖 INV-08 与 AC-23 的正反例
   - **来源**：`spec.md#INV-08, AC-23`、`db-design.md#CONSTRAINT-30`
 
-- [ ] **T068** `[AC-23]` `[Phase 2]` `[Size: S]` 实现 `ImportIdempotencyPolicy`（sha256 指纹 + 来源维度唯一键）并通过 T067。
+- [x] **T068** `[AC-23]` `[Phase 2]` `[Size: S]` 实现 `ImportIdempotencyPolicy`（sha256 指纹 + 来源维度唯一键）并通过 T067。
   - **文件**：`backend/data-service/src/main/java/cn/njuit/data/domain/ingest/ImportIdempotencyPolicy.java`、`backend/data-service/src/main/java/cn/njuit/data/application/ingest/IngestApplicationService.java`
   - **依赖**：T067
   - **验证**：T067 全绿；重复提交接口返回 200 既有批次而非 409
