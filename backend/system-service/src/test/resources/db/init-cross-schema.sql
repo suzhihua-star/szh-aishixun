@@ -1,0 +1,6 @@
+-- 测试容器初始化：为 test 用户开放跨库巡检所需的只读/建表权限（T065）。
+CREATE DATABASE IF NOT EXISTS data_db CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+CREATE DATABASE IF NOT EXISTS ai_db CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+GRANT ALL PRIVILEGES ON data_db.* TO 'test'@'%';
+GRANT ALL PRIVILEGES ON ai_db.* TO 'test'@'%';
+FLUSH PRIVILEGES;

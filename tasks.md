@@ -494,7 +494,7 @@
   - **完成判据**：AC-18/20/22 的端到端断言齐全
   - **来源**：`spec.md#AC-18/20/22`
 
-- [ ] **T065** `[ARCH-D4]` `[Phase 7]` `[Size: S]` 实现健康检查与每日巡检（版本孤儿、批次卡中间态、预测长期构建中）。
+- [x] **T065** `[ARCH-D4]` `[Phase 7]` `[Size: S]` 实现健康检查与每日巡检（版本孤儿、批次卡中间态、预测长期构建中）。
   - **文件**：`backend/system-service/src/main/java/cn/njuit/system/application/system/InspectionJob.java`、`backend/common/src/main/java/cn/njuit/common/web/HealthController.java`
   - **依赖**：T044
   - **验证**：人为制造孤儿版本与卡住批次，巡检日志各命中一条
