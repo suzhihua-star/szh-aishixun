@@ -108,6 +108,25 @@ export const router = createRouter({
           }
         },
         {
+          path: 'courses',
+          name: 'courses',
+          component: () => import('@/views/CourseCoverageView.vue'),
+          meta: {
+            title: '课程覆盖',
+            menu: 'courses',
+            roles: ['SYSTEM_ADMIN', 'SAFETY_ADMIN', 'MAJOR_LEAD', 'TEACHER', 'DATA_ANALYST']
+          }
+        },
+        {
+          path: 'cases',
+          name: 'cases',
+          component: () => import('@/views/CaseResourceView.vue'),
+          meta: {
+            title: '案例资源',
+            menu: 'cases',
+            roles: ['SYSTEM_ADMIN', 'SAFETY_ADMIN', 'MAJOR_LEAD', 'TEACHER', 'DATA_ANALYST']
+          }
+        },        {
           path: 'alerts',
           name: 'alerts',
           component: () => import('@/views/AlertListView.vue'),

@@ -10,6 +10,9 @@ import org.apache.ibatis.annotations.Param;
  */
 public interface CourseMapper {
 
+    /** 启用状态的课程（选择器用）。 */
+    List<CourseRow> findAll();
+
     CourseRow findCourse(@Param("id") Long id);
 
     List<CoveredKpRow> findCoveredKps(@Param("courseId") Long courseId);

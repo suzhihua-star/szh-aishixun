@@ -206,3 +206,49 @@ export interface PostingSummary {
   sourceName: string
   batchNo: string | null
 }
+
+/** 课程（TABLE-21）。 */
+export interface CourseView {
+  id: number
+  courseCode: string
+  courseName: string
+}
+
+/** 课程覆盖的知识点（AC-17）。 */
+export interface CoverageItemView {
+  kpId: number
+  kpCode: string
+  kpName: string
+  coverageLevel: string
+  skillIds: number[]
+}
+
+/** 课程未覆盖但被技能需要的知识点（AC-17 的缺口）。 */
+export interface CoverageGapView {
+  kpId: number
+  kpCode: string
+  kpName: string
+  skillIds: number[]
+}
+
+export interface CourseCoverageResult {
+  courseId: number
+  courseName: string
+  covered: CoverageItemView[]
+  skillIds: number[]
+  gaps: CoverageGapView[]
+}
+
+/** 案例资源（AC-19）。 */
+export interface CaseResourceView {
+  id: number
+  resourceCode: string
+  title: string | null
+  resourceType: string | null
+  versionNo: number
+  status: string
+  storagePath: string
+  fileHash: string
+  fileSize: number
+  kpIds: number[]
+}

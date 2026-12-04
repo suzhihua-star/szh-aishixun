@@ -3,6 +3,13 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="cn.njuit.curriculum.persistence.CourseMapper">
 
+    <select id="findAll" resultType="cn.njuit.curriculum.persistence.CourseRow">
+        SELECT id, course_code AS courseCode, course_name AS courseName
+        FROM course
+        WHERE status = 'ACTIVE'
+        ORDER BY course_code
+    </select>
+
     <select id="findCourse" resultType="cn.njuit.curriculum.persistence.CourseRow">
         SELECT id, course_code AS courseCode, course_name AS courseName
         FROM course

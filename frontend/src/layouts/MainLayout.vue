@@ -63,6 +63,8 @@ const ALL_MENUS = [
   { menu: 'reviews', path: '/reviews', label: '待复核' },
   { menu: 'skills', path: '/skills', label: '技能复核' },
   { menu: 'analysis', path: '/analysis', label: '热度分析' },
+  { menu: 'courses', path: '/courses', label: '课程覆盖' },
+  { menu: 'cases', path: '/cases', label: '案例资源' },
   { menu: 'audit', path: '/audit', label: '审计日志' },
   { menu: 'forecast', path: '/forecast', label: '人才需求预测' },
   { menu: 'alerts', path: '/alerts', label: '预警清单' }

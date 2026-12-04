@@ -419,12 +419,13 @@
   - **完成判据**：AC-13/15 的展示要素齐全，发布前需二次确认
   - **来源**：`spec.md#AC-13/15`
 
-- [ ] **T055** `[AC-17]` `[AC-19]` `[Phase 5]` `[Size: M]` 实现课程覆盖与案例资源页（覆盖/缺口、检索、上传、版本）。
+- [x] **T055** `[AC-17]` `[AC-19]` `[Phase 5]` `[Size: M]` 实现课程覆盖与案例资源页（覆盖/缺口、检索、上传、版本）。
   - **文件**：`frontend/src/views/CourseCoverageView.vue`、`frontend/src/views/CaseResourceView.vue`
   - **依赖**：T049, T048
   - **验证**：课程详情显示覆盖知识点与缺口；案例按知识点检索命中
   - **完成判据**：AC-17/19 的缺口标注与检索结果可点击进入详情
   - **来源**：`spec.md#AC-17/19`
+  - **实现补记**：课程列表与覆盖接口由 curriculum-service 的 `CourseController`（GET /api/v1/courses、GET /api/v1/courses/{id}/coverage）在联调时补齐；案例上传走既有 `POST /api/v1/cases`。
 
 - [ ] **T056** `[AC-18]` `[Phase 5]` `[Size: M]` 实现年度建议与配套项目清单页（依据链、评审、归档）。
   - **文件**：`frontend/src/views/ProposalListView.vue`、`frontend/src/views/ProposalDetailView.vue`、`frontend/src/components/EvidencePanel.vue`
