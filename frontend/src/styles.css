@@ -855,6 +855,21 @@ h1, h2, h3 {
   background: #fef2f2; border: 1px solid #fecaca; color: #991b1b;
   border-radius: var(--radius); padding: 10px 14px; margin: 12px 0;
 }
+/* 带「为什么 / 怎么办」的错误块（T058） */
+.error-state {
+  display: flex; gap: 12px; padding: 16px 18px;
+}
+.error-state.compact { padding: 12px 14px; }
+.error-state__mark {
+  flex: 0 0 auto; width: 28px; height: 28px; border-radius: 50%;
+  display: grid; place-items: center; font-weight: 700;
+  background: #fee2e2; color: #b91c1c;
+}
+.error-state__body { min-width: 0; }
+.error-state__body h3 { margin: 0 0 6px; font-size: 15px; }
+.error-state__why, .error-state__how { margin: 4px 0; font-size: 13px; color: #7f1d1d; }
+.error-state__actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.error-state__ref { margin: 8px 0 0; font-size: 12px; color: #b91c1c; opacity: 0.8; }
 .gap-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .gap-list li {
   display: flex; justify-content: space-between; align-items: center; gap: 12px;

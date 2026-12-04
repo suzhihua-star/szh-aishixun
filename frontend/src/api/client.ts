@@ -1,6 +1,6 @@
 import axios, { AxiosError, type AxiosInstance, type InternalAxiosRequestConfig } from 'axios'
 import { apiBaseUrl } from '../utils/env'
-import { messageForCode } from './errorMap'
+import { hintForHttp, messageForCode } from './errorMap'
 
 /** 后端统一响应体，见 docs/api-contract.md §2。 */
 export interface ApiEnvelope<T> {
@@ -61,13 +61,16 @@ http.interceptors.response.use(
   },
   (error: AxiosError<ApiEnvelope<unknown>>) => {
     const body = error.response?.data
-    if (error.response?.status === 401) {
+    const status = error.response?.status
+    if (status === 401) {
       localStorage.removeItem(TOKEN_STORAGE_KEY)
     }
-    const code = body?.code ?? error.response?.status ?? -1
-    return Promise.reject(
-      new ApiError(code, body?.code ? messageForCode(body.code) : error.message, body?.traceId)
-    )
+    // 有业务码时按业务码说明；否则按 HTTP 状态给统一文案，避免把英文异常抛给用户（T058）。
+    const code = body?.code ?? status ?? -1
+    const message = body?.code
+      ? messageForCode(body.code)
+      : hintForHttp(status ?? -1).title
+    return Promise.reject(new ApiError(code, message, body?.traceId))
   }
 )
 

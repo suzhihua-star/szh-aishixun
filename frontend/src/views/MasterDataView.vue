@@ -21,7 +21,13 @@
         <span class="muted">共 {{ store.postings.length }} 条</span>
       </div>
 
-      <p v-if="store.listError" class="error" style="margin-top: 12px">{{ store.listError }}</p>
+      <ErrorState
+        v-if="store.listError"
+        class="compact"
+        :title="store.listError"
+        retry-label="重新加载列表"
+        @retry="store.loadPostings()"
+      />
 
       <table v-if="store.postings.length" class="table" style="margin-top: 14px">
         <thead>
@@ -69,7 +75,13 @@
           {{ store.loading ? '加载中…' : '查询' }}
         </button>
       </form>
-      <p v-if="store.error" class="error" style="margin-top: 12px">{{ store.error }}</p>
+      <ErrorState
+        v-if="store.error"
+        class="compact"
+        :title="store.error"
+        retry-label="重新查询"
+        @retry="load()"
+      />
     </div>
 
     <div v-if="store.trace" class="card">
@@ -90,6 +102,7 @@
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import ErrorState from '../components/ErrorState.vue'
 import SourceBadge from '../components/SourceBadge.vue'
 import { useMasterDataStore } from '../stores/masterdata'
 

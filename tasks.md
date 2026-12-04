@@ -443,7 +443,7 @@
 
 ## 7. Phase 6 — 联调、鉴权与契约补强
 
-- [ ] **T058** `[AC-02]` `[AC-14]` `[Phase 6]` `[Size: S]` 完成 4xx/5xx 错误文案映射与 422 业务码提示（含「为什么 + 怎么办」）。
+- [x] **T058** `[AC-02]` `[AC-14]` `[Phase 6]` `[Size: S]` 完成 4xx/5xx 错误文案映射与 422 业务码提示（含「为什么 + 怎么办」）。
   - **文件**：`frontend/src/api/errorMap.ts`、`frontend/src/components/ErrorState.vue`
   - **依赖**：T057
   - **验证**：逐码触发（422 四类、403、503）并检查文案与处理入口
