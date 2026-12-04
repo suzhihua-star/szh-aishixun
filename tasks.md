@@ -524,15 +524,15 @@
   - **完成判据**：唯一键冲突被转换为幂等返回，不产生第二批次
   - **来源**：`spec.md#AC-23`、`plan.md#4 事务表`
 
-- [ ] **T069** `[AC-24]` `[Phase 3]` `[Size: S]` 编写隔离数据不参与统计/预测的测试（隔离、待补全、正常三态对比）。
+- [x] **T069** `[AC-24]` `[Phase 3]` `[Size: S]` 编写隔离数据不参与统计/预测的测试（隔离、待补全、正常三态对比）。
   - **文件**：`backend/data-service/src/test/java/cn/njuit/data/analysis/QuarantineExclusionTest.java`
   - **依赖**：T005, T030
   - **验证**：同一技能在含隔离数据与排除后计数不同；预测输入快照不含隔离行
   - **完成判据**：覆盖 AC-24 与 INV-09，口径说明含隔离数量
   - **来源**：`spec.md#INV-09, AC-24`
 
-- [ ] **T070** `[AC-24]` `[Phase 3]` `[Size: S]` 实现统计与预测输入的隔离过滤并通过 T069。
-  - **文件**：`backend/data-service/src/main/java/cn/njuit/data/application/analysis/StatService.java`、`backend/ai-service/src/main/java/cn/njuit/ai/application/forecast/ForecastService.java`
+- [x] **T070** `[AC-24]` `[Phase 3]` `[Size: S]` 实现统计与预测输入的隔离过滤并通过 T069。
+  - **文件**：`backend/data-service/src/main/resources/db/migration/V6__eligible_job_skill_view.sql`、`backend/data-service/src/main/java/cn/njuit/data/application/analysis/StatService.java`、`StatMapper.xml`
   - **依赖**：T069
   - **验证**：T069 全绿；`stat_result` 与 `forecast_input_series` 落库前统一走同一过滤器
   - **完成判据**：过滤逻辑单点实现，两个调用方复用

@@ -177,6 +177,7 @@ export interface StatSnapshotView {
   windowStart: string | null
   windowEnd: string | null
   sourceBatchIds: number[]
+  quarantinedCount?: number
   values: StatValueView[]
 }
 

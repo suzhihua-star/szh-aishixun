@@ -87,6 +87,10 @@ public class StatService {
         view.setWindowStart(String.valueOf(snapshot.get("windowStart")));
         view.setWindowEnd(String.valueOf(snapshot.get("windowEnd")));
         view.setSourceBatchIds(parseBatches(String.valueOf(snapshot.get("sourceBatchIds"))));
+        Map<String, String> scope = parseScope(String.valueOf(snapshot.get("scopeJson")));
+        view.setQuarantinedCount(statMapper.countQuarantined(
+                scope.get("province"), scope.get("city"),
+                view.getWindowStart(), view.getWindowEnd()));
         view.setValues(statMapper.findResults(id));
         return view;
     }
@@ -126,6 +130,15 @@ public class StatService {
             throw new IllegalStateException("批次列表解析失败：" + json, ex);
         }
         return ids;
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, String> parseScope(String json) {
+        try {
+            return objectMapper.readValue(json == null ? "{}" : json, Map.class);
+        } catch (Exception ex) {
+            throw new IllegalStateException("统计范围解析失败：" + json, ex);
+        }
     }
 
     private String scopeJson(String province, String city) {

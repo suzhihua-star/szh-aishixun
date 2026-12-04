@@ -33,6 +33,12 @@ public interface StatMapper {
 
     List<StatValue> findResults(@Param("snapshotId") Long snapshotId);
 
+    /** 隔离/待补全等被排除的技能要求数量（INV-09）。 */
+    int countQuarantined(@Param("province") String province,
+                         @Param("city") String city,
+                         @Param("windowStart") String windowStart,
+                         @Param("windowEnd") String windowEnd);
+
     /** 参与计算的批次集合（只取 stat_eligible=1）。 */
     List<Long> findSourceBatchIds(@Param("province") String province,
                                   @Param("city") String city,

@@ -15,6 +15,7 @@ public class StatSnapshotView {
     private String windowStart;
     private String windowEnd;
     private List<Long> sourceBatchIds = new ArrayList<Long>();
+    private int quarantinedCount;
     private List<StatValue> values = new ArrayList<StatValue>();
 
     public Long getId() {
@@ -67,6 +68,14 @@ public class StatSnapshotView {
 
     public List<Long> getSourceBatchIds() {
         return sourceBatchIds;
+    }
+
+    public int getQuarantinedCount() {
+        return quarantinedCount;
+    }
+
+    public void setQuarantinedCount(int quarantinedCount) {
+        this.quarantinedCount = quarantinedCount;
     }
 
     public void setSourceBatchIds(List<Long> sourceBatchIds) {

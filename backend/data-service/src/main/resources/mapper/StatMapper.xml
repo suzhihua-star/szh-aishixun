@@ -41,7 +41,7 @@
     <select id="findSnapshot" resultType="java.util.Map">
         SELECT id, snapshot_no AS snapshotNo, metric_code AS metricCode, status,
                window_start AS windowStart, window_end AS windowEnd,
-               source_batch_ids AS sourceBatchIds
+               source_batch_ids AS sourceBatchIds, scope AS scopeJson
         FROM stat_snapshot
         WHERE id = #{id}
     </select>
@@ -56,10 +56,9 @@
 
     <select id="findSourceBatchIds" resultType="java.lang.Long">
         SELECT DISTINCT jp.batch_id
-        FROM job_skill js
+        FROM v_eligible_job_skill js
         JOIN job_posting jp ON jp.id = js.posting_id
-        WHERE js.stat_eligible = 1
-          AND jp.publish_date BETWEEN #{windowStart} AND #{windowEnd}
+        WHERE jp.publish_date BETWEEN #{windowStart} AND #{windowEnd}
           AND jp.region_province = #{province}
           AND jp.region_city = #{city}
         ORDER BY jp.batch_id
@@ -69,13 +68,26 @@
         SELECT js.skill_id                AS skillId,
                COUNT(DISTINCT js.job_id)  AS cnt,
                MIN(jp.region_city)        AS regionCity
-        FROM job_skill js
+        FROM v_eligible_job_skill js
         JOIN job_posting jp ON jp.id = js.posting_id
-        WHERE js.stat_eligible = 1
-          AND jp.publish_date BETWEEN #{windowStart} AND #{windowEnd}
+        WHERE jp.publish_date BETWEEN #{windowStart} AND #{windowEnd}
           AND jp.region_province = #{province}
           AND jp.region_city = #{city}
         GROUP BY js.skill_id
         ORDER BY cnt DESC, js.skill_id
+    </select>
+
+    <!-- 隔离/待补全等不可统计的技能要求数量：口径说明里展示，证明被排除而不是丢失（INV-09 / AC-24）。 -->
+    <select id="countQuarantined" resultType="int">
+        SELECT COUNT(*)
+        FROM job_skill js
+        JOIN job_posting jp ON jp.id = js.posting_id
+        JOIN job j ON j.id = jp.job_id
+        JOIN enterprise e ON e.id = j.enterprise_id
+        WHERE js.stat_eligible = 1
+          AND jp.publish_date BETWEEN #{windowStart} AND #{windowEnd}
+          AND jp.region_province = #{province}
+          AND jp.region_city = #{city}
+          AND NOT (jp.status = 'ACTIVE' AND j.data_status = 'ACTIVE' AND e.data_status = 'ACTIVE')
     </select>
 </mapper>

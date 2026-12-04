@@ -193,7 +193,7 @@ export const useAnalysisStore = defineStore('analysis', {
       const metric = METRICS.find((item) => item.code === snapshot.metricCode)?.label ?? snapshot.metricCode
       const scope = [state.filters.province, state.filters.city].filter(Boolean).join(' / ') || '全部区域'
       const window = [snapshot.windowStart ?? '不限', snapshot.windowEnd ?? '不限'].join(' ~ ')
-      return `${metric}；范围：${scope}；窗口：${window}；快照号：${snapshot.snapshotNo}；状态：${snapshot.status}。`
+      return `${metric}；范围：${scope}；窗口：${window}；快照号：${snapshot.snapshotNo}；状态：${snapshot.status}；隔离 ${snapshot.quarantinedCount ?? 0} 条未计入（INV-09）。`
     }
   },
   actions: {

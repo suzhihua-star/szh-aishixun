@@ -65,6 +65,8 @@
 | ai_db | ai-service | 11 `extract_task`、12 `extract_result`、15 `forecast_model`、16 `forecast_snapshot`、17 `forecast_input_series`、18 `forecast_result`、19 `alert`、20 `forecast_eval` | V4 |
 | curriculum_db | curriculum-service | 21 `course`、22 `knowledge_point`、23 `course_kp`、24 `skill_kp`、25 `case_resource`、26 `case_resource_kp` | V3 |
 
+**统计口径视图**：`data_db.v_eligible_job_skill`（V6 迁移）统一过滤「技能要求可统计 + 需求 ACTIVE + 岗位 ACTIVE + 企业 ACTIVE」，统计与预测输入都从这里取数（INV-09、AC-24）。
+
 **跨 schema 引用清单（逻辑引用，不建外键）**
 
 | 引用方（schema.表.字段） | 被引用方 | 替代机制 |

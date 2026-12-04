@@ -160,7 +160,7 @@ class MigrationConstraintTest {
         try (Connection conn = connection(schema);
              Statement st = conn.createStatement();
              ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM information_schema.tables "
-                     + "WHERE table_name <> 'flyway_schema_history' AND table_schema='"
+                     + "WHERE table_type = 'BASE TABLE' AND table_name <> 'flyway_schema_history' AND table_schema='"
                      + schema + "'")) {
             rs.next();
             return rs.getInt(1);

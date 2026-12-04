@@ -25,6 +25,9 @@ import java.util.Set;
 /**
  * 预测：快照 → 计算 → 发布 → 复算 → 预警。
  *
+ * <p>预测输入只取 {@code stat_result}（READY 快照），而该表由 data-service 通过
+ * {@code v_eligible_job_skill} 统一过滤隔离数据后写入，因此隔离/待补全数据不会进入预测（INV-09、AC-24）。
+ *
  * <p>实现来源：T034。
  *
  * <p>输入序列在发布前落 {@code forecast_input_series} 物理副本（INV-03），复算只读该副本；
