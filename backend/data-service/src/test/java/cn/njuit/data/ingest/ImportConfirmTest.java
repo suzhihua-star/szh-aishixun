@@ -60,6 +60,7 @@ class ImportConfirmTest {
 
     @BeforeEach
     void clean() {
+        jdbc.execute("DELETE FROM import_overwrite_staging");
         jdbc.execute("DELETE FROM job_posting");
         jdbc.execute("DELETE FROM job");
         jdbc.execute("DELETE FROM enterprise");

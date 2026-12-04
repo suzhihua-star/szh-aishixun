@@ -4,6 +4,7 @@ import cn.njuit.data.application.ingest.ImportCommand;
 import cn.njuit.data.application.ingest.ImportOutcome;
 import cn.njuit.data.application.ingest.ImportRow;
 import cn.njuit.data.application.ingest.IngestApplicationService;
+import cn.njuit.data.application.ingest.OverwriteReviewService;
 import cn.njuit.data.application.masterdata.PostingQueryService;
 import cn.njuit.data.application.masterdata.PostingSummary;
 import cn.njuit.data.application.trace.PostingTrace;
@@ -68,12 +69,16 @@ class TraceAndVersionTest {
     private PostingQueryService postingQueryService;
 
     @Autowired
+    private OverwriteReviewService overwriteReviewService;
+
+    @Autowired
     private JdbcTemplate jdbc;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @BeforeEach
     void clean() {
+        jdbc.update("DELETE FROM import_overwrite_staging");
         jdbc.update("DELETE FROM record_version");
         jdbc.update("DELETE FROM job_posting");
         jdbc.update("DELETE FROM job");
@@ -111,7 +116,11 @@ class TraceAndVersionTest {
         ImportOutcome second = service.importBatch(command("ZHAOPIN", 88L, row(1, "京北方", "Java开发工程师",
                 "江苏省", "南京市", LocalDate.of(2024, 3, 28), 9000, 14000)));
 
-        assertEquals(1, second.successRows());
+        overwriteReviewService.apply(second.batchId(), true, 88L);
+
+        assertEquals(Integer.valueOf(1), jdbc.queryForObject(
+                "SELECT success_rows FROM import_batch WHERE id = ?", Integer.class,
+                Long.valueOf(second.batchId())), "复核通过后批次记录生效行数");
         assertEquals(1, count("job_posting"), "同一指纹应覆盖而非新增行");
         Integer salaryMin = jdbc.queryForObject(
                 "SELECT salary_min FROM job_posting WHERE id = ?", Integer.class, postingId);
@@ -136,8 +145,11 @@ class TraceAndVersionTest {
     void traceListsHistoryAndCurrentValuesAfterMultipleOverwrites() {
         seedSource("ZHAOPIN", true);
         for (int i = 0; i < 3; i++) {
-            service.importBatch(command("ZHAOPIN", 70L + i, row(1, "京北方", "Java开发工程师",
+            ImportOutcome outcome = service.importBatch(command("ZHAOPIN", 70L + i, row(1, "京北方", "Java开发工程师",
                     "江苏省", "南京市", LocalDate.of(2024, 3, 28), 8000 + i * 1000, 12000 + i * 1000)));
+            if ("REVIEWING".equals(outcome.status())) {
+                overwriteReviewService.apply(outcome.batchId(), true, 88L);
+            }
         }
         long postingId = jdbc.queryForObject("SELECT id FROM job_posting", Long.class);
         PostingTrace trace = traceService.trace(postingId);

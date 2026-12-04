@@ -49,17 +49,23 @@ public class IngestApplicationService {
     private final ImportBatchMapper importBatchMapper;
     private final JdbcTemplate jdbcTemplate;
     private final PostingTraceService postingTraceService;
+    private final OverwriteReviewService overwriteReviewService;
+    private final ReviewGateway reviewGateway;
     private final SourceAuthorizationPolicy authorizationPolicy = new SourceAuthorizationPolicy();
     private final DedupPolicy dedupPolicy = new DedupPolicy();
 
     public IngestApplicationService(DataSourceMapper dataSourceMapper,
                                     ImportBatchMapper importBatchMapper,
                                     JdbcTemplate jdbcTemplate,
-                                    PostingTraceService postingTraceService) {
+                                    PostingTraceService postingTraceService,
+                                    OverwriteReviewService overwriteReviewService,
+                                    ReviewGateway reviewGateway) {
         this.dataSourceMapper = dataSourceMapper;
         this.importBatchMapper = importBatchMapper;
         this.jdbcTemplate = jdbcTemplate;
         this.postingTraceService = postingTraceService;
+        this.overwriteReviewService = overwriteReviewService;
+        this.reviewGateway = reviewGateway;
     }
 
     /**
@@ -115,6 +121,30 @@ public class IngestApplicationService {
         }
         if (batch.getId() == null) {
             throw new IllegalStateException("批次创建失败：未取得自增主键");
+        }
+
+        // INV-10：命中既有记录的写入先进入复核暂存，复核通过前不改动原数据。
+        List<OverwriteCandidate> candidates = new ArrayList<OverwriteCandidate>();
+        for (ImportRow row : command.rows()) {
+            String dedupeKey = dedupPolicy.dedupeKey(new PostingFingerprint(
+                    row.enterpriseName(), row.jobName(), row.city(), row.publishDate()));
+            Long existing = findPostingId(dedupeKey, record.getId());
+            if (existing != null) {
+                candidates.add(new OverwriteCandidate(existing.longValue(), row));
+            }
+        }
+        if (!candidates.isEmpty()) {
+            overwriteReviewService.capture(batch.getId(), candidates);
+            importBatchMapper.updateResult(batch.getId(), "REVIEWING", 0, 0,
+                    "覆盖导入待复核（INV-10）");
+            boolean reviewCreated = reviewGateway.requestReview(batch.getId(),
+                    command.operatorId(), candidates.size());
+            List<String> notes = new ArrayList<String>();
+            notes.add("覆盖导入已进入复核，复核通过前原数据保持不变（INV-10）");
+            if (!reviewCreated) {
+                notes.add("复核单创建失败，请稍后重试或在系统服务恢复后重新提交");
+            }
+            return new ImportOutcome(batch.getId(), batch.getBatchNo(), "REVIEWING", 0, 0, notes);
         }
 
         for (ImportRow row : command.rows()) {

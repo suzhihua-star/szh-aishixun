@@ -10,7 +10,7 @@
 | 关联需求文档版本 | `spec.md` v0.3（草案，待复核） |
 | 关联配置文档 | `AGENTS.md`（技术栈与工程约定） |
 | 数据库 | MySQL 8.0（关系型，InnoDB），按服务拆 4 个 schema |
-| 版本 | v0.4（轻量化：预测 1–2 年；纳入智联招聘 2024 数据集 13,464 条） |
+| 版本 | v0.5（新增覆盖导入暂存表 TABLE-39；沿用预测 1–2 年与智联 2024 数据集） |
 
 ## 2. 设计背景与目标
 
@@ -61,7 +61,7 @@
 | schema | 服务 | 表（db-design 编号） | 迁移批次 |
 |---|---|---|---|
 | system_db | system-service | 31 `sys_user`、32 `sys_role`、33 `sys_permission`、34 `sys_user_role`、35 `sys_role_permission`、36 `audit_log`、37 `review_request` | V5、V6 |
-| data_db | data-service | 01 `data_source`、02 `import_batch`、03 `enterprise`、04 `job`、05 `job_posting`、06 `skill`、07 `skill_alias`、08 `job_skill`、09 `record_version`、10 `quality_issue`、13 `stat_snapshot`、14 `stat_result`、27 `adjustment_proposal`、28 `proposal_evidence`、29 `proposal_review`、30 `project_item`、38 `region_dict` | V2、V3 |
+| data_db | data-service | 01 `data_source`、02 `import_batch`、03 `enterprise`、04 `job`、05 `job_posting`、06 `skill`、07 `skill_alias`、08 `job_skill`、09 `record_version`、10 `quality_issue`、13 `stat_snapshot`、14 `stat_result`、27 `adjustment_proposal`、28 `proposal_evidence`、29 `proposal_review`、30 `project_item`、38 `region_dict`、39 `import_overwrite_staging` | V2、V3、V5 |
 | ai_db | ai-service | 11 `extract_task`、12 `extract_result`、15 `forecast_model`、16 `forecast_snapshot`、17 `forecast_input_series`、18 `forecast_result`、19 `alert`、20 `forecast_eval` | V4 |
 | curriculum_db | curriculum-service | 21 `course`、22 `knowledge_point`、23 `course_kp`、24 `skill_kp`、25 `case_resource`、26 `case_resource_kp` | V3 |
 
@@ -166,6 +166,7 @@ erDiagram
 | ENTITY-36 | 审计日志 | 登录与关键操作的全量只读记录 | REQ-13、REQ-15、INV-02 |
 | ENTITY-37 | 复核单 | 覆盖导入与高危操作的发起、复核与结论 | INV-10、AC-25 |
 | ENTITY-38 | 区域字典 | 城市到省/直辖市的映射，用于区域维度归一 | 指标 2、AC-12 |
+| ENTITY-39 | 覆盖导入暂存 | 复核前保存待生效的覆盖值，裁决后应用或拒绝 | INV-10、AC-25 |
 
 ### 5.3 实体关系清单
 
@@ -202,6 +203,8 @@ erDiagram
 | REL-29 | 技能 → 技能（合并去向） | 1:1（自引用） | 可空（未合并） | 限制删除 | REQ-05 |
 | REL-30 | 覆盖导入批次 → 复核单 | 1:1 | 复核对象必填 | 限制删除 | INV-10、AC-25 |
 | REL-31 | 用户 → 复核单（发起/复核） | 1:N | 发起人必填，复核人待审批 | 限制删除 | INV-10、AC-25 |
+| REL-32 | 批次 → 覆盖暂存 | 1:N | 覆盖批次才有暂存行 | 随批次级联 | INV-10 |
+| REL-33 | 招聘需求 → 覆盖暂存 | 1:N | 同一需求可被多次覆盖 | 限制删除 | INV-06、AC-25 |
 
 ## 6. 逻辑数据模型 (LDM)
 
@@ -841,6 +844,23 @@ erDiagram
 
 > `region_dict` 为字典表，只增不改；`job_posting.region_city` 未命中字典时该行进隔离（INV-09），并在质量台账登记。
 
+**TABLE-39 `import_overwrite_staging` 覆盖导入暂存（ENTITY-39）**
+
+> 覆盖导入在复核前不写正式表：命中去重键的行先落暂存区，安全管理员裁决通过后才生效（INV-10、AC-25）。裁决前原 `job_posting` 不变。
+
+| 编号 | 字段 | 类型 | 约束 | 默认 | 说明 | 来源 |
+|---|---|---|---|---|---|---|
+| FIELD-425 | id | BIGINT UNSIGNED | PK, AUTO_INCREMENT | — | 主键 | 归纳 |
+| FIELD-426 | batch_id | BIGINT UNSIGNED | NOT NULL, FK → import_batch(id) | — | 批次 | INV-10 |
+| FIELD-427 | posting_id | BIGINT UNSIGNED | NOT NULL, FK → job_posting(id) | — | 被覆盖的招聘需求 | INV-10 |
+| FIELD-428 | row_no | INT UNSIGNED | NOT NULL | — | 文件行号 | INV-01 |
+| FIELD-429 | payload_json | JSON | NOT NULL | — | 待生效的字段值 | INV-10 |
+| FIELD-430 | status | ENUM('PENDING','APPLIED','REJECTED') | NOT NULL | 'PENDING' | 暂存状态 | AC-25 |
+| FIELD-431 | created_at | DATETIME(3) | NOT NULL | CURRENT_TIMESTAMP(3) | 入队时间 | 归纳 |
+| FIELD-432 | applied_at | DATETIME(3) | NULL | NULL | 生效或拒绝时间 | 归纳 |
+
+> 暂存行与批次同生命周期：批次驳回后置 REJECTED 并保留（不物理删除，受 INV-06 版本策略约束）；暂存表只由 data-service 写入，system-service 仅通过 `/imports/{id}/review` 回调触发。
+
 ### 6.2 索引设计
 
 | 编号 | 索引名 | 表/集合 | 字段 | 类型 | 创建依据 | 来源 |
@@ -889,6 +909,7 @@ erDiagram
 | INDEX-42 | idx_posting_year_city | job_posting | publish_year, region_city | 复合 | 年度×区域聚合 | AC-12 |
 | INDEX-43 | idx_posting_type | job_posting | posting_type, publish_date | 复合 | 招聘类别趋势 | 指标 2 |
 | INDEX-44 | uk_region_city | region_dict | city_name | 唯一 | 城市唯一 | 指标 2 |
+| INDEX-45 | idx_staging_batch_status | import_overwrite_staging | batch_id, status | 复合 | 复核队列回查 | INV-10、AC-25 |
 
 > 说明：索引均按已确认查询路径建立（看板区域+时间聚合、岗位下钻、复核队列、复算取序列、审计按人与事件筛）。全文检索索引因 TBD-04 未决，标 `待确认`，不预建。
 
@@ -1124,6 +1145,7 @@ erDiagram
 | ENTITY-36 审计日志 | REQ-13、REQ-15、INV-02 |
 | ENTITY-37 复核单 | INV-10、AC-25 |
 | ENTITY-38 区域字典 | 指标 2、AC-12 |
+| ENTITY-39 覆盖导入暂存 | INV-10、AC-25 |
 
 ### 13.2 REL → REQ
 
@@ -1160,6 +1182,7 @@ erDiagram
 | REL-29 技能→技能（合并） | REQ-05 |
 | REL-30 批次→复核单 | INV-10、AC-25 |
 | REL-31 用户→复核单 | INV-10、AC-25 |
+| REL-32/33 批次/需求→覆盖暂存 | INV-10、AC-25 |
 
 ### 13.3 TABLE → REQ
 
@@ -1203,6 +1226,7 @@ erDiagram
 | TABLE-36 audit_log | REQ-13、REQ-15、INV-02 |
 | TABLE-37 review_request | INV-10、AC-25 |
 | TABLE-38 region_dict | 指标 2、AC-12、AC-27 |
+| TABLE-39 import_overwrite_staging | INV-10、AC-25 |
 
 ### 13.4 FIELD / CONSTRAINT / INDEX → REQ | 归纳 | 假设 | 待确认
 
@@ -1219,6 +1243,7 @@ erDiagram
 | FIELD-388～400（审计日志） | REQ-13、REQ-15、INV-02 |
 | FIELD-401～411（复核单） | INV-10、AC-25 |
 | FIELD-412～424（数据集适配字段与区域字典） | 智联招聘 2024 数据集、指标 2、INV-08 |
+| FIELD-425～432（覆盖暂存） | INV-10、AC-25、INV-01 |
 | CONSTRAINT-34～36（幂等键、发布年份、城市唯一） | INV-08、AC-27、指标 2 |
 | INDEX-41～44（幂等、年度区域、类别趋势、城市） | INV-08、AC-12、指标 2 |
 | CONSTRAINT-02～13（外键） | 归纳（引用完整性默认策略） |

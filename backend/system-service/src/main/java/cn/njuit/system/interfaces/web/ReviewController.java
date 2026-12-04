@@ -36,6 +36,19 @@ public class ReviewController {
         return ApiResponse.ok(reviewService.list(status, limit));
     }
 
+    @PostMapping
+    public ApiResponse<Map<String, Object>> create(
+            @RequestBody CreateRequest body,
+            @RequestHeader(value = "X-User-Id", required = false) Long operatorId) {
+        if (body == null) {
+            throw new IllegalArgumentException("请求体不能为空");
+        }
+        long requestedBy = body.requestedBy != null ? body.requestedBy
+                : (operatorId == null ? 0L : operatorId);
+        return ApiResponse.ok(reviewService.create(body.reviewType, body.objectType,
+                body.objectId == null ? 0L : body.objectId, body.reason, requestedBy));
+    }
+
     @PostMapping("/{id}/decide")
     public ApiResponse<Map<String, Object>> decide(
             @PathVariable long id,
@@ -56,5 +69,14 @@ public class ReviewController {
     public static class DecideRequest {
         public Boolean approve;
         public String reason;
+    }
+
+    /** 请求体：新建复核单（覆盖导入由 data-service 发起）。 */
+    public static class CreateRequest {
+        public String reviewType;
+        public String objectType;
+        public Long objectId;
+        public String reason;
+        public Long requestedBy;
     }
 }

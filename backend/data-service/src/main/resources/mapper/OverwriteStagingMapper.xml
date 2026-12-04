@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.njuit.data.persistence.OverwriteStagingMapper">
+
+    <insert id="insert" parameterType="cn.njuit.data.persistence.OverwriteStagingRecord"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO import_overwrite_staging (batch_id, posting_id, row_no, payload_json, status)
+        VALUES (#{batchId}, #{postingId}, #{rowNo}, #{payloadJson}, 'PENDING')
+    </insert>
+
+    <select id="findPendingByBatch" resultType="cn.njuit.data.persistence.OverwriteStagingRecord">
+        SELECT id, batch_id AS batchId, posting_id AS postingId, row_no AS rowNo,
+               payload_json AS payloadJson, status
+          FROM import_overwrite_staging
+         WHERE batch_id = #{batchId} AND status = 'PENDING'
+         ORDER BY id ASC
+    </select>
+
+    <update id="markApplied">
+        UPDATE import_overwrite_staging SET status = 'APPLIED', applied_at = NOW() WHERE id = #{id}
+    </update>
+
+    <update id="markRejectedByBatch">
+        UPDATE import_overwrite_staging SET status = 'REJECTED' WHERE batch_id = #{batchId} AND status = 'PENDING'
+    </update>
+</mapper>

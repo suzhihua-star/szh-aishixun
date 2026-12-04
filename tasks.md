@@ -538,15 +538,15 @@
   - **完成判据**：过滤逻辑单点实现，两个调用方复用
   - **来源**：`spec.md#AC-24`、`plan.md#4 事务表`
 
-- [ ] **T071** `[AC-25]` `[Phase 3]` `[Size: S]` 编写覆盖导入复核测试：PENDING 不可生效、APPROVED 生效、REJECTED 终止、发起人自审被拒。
+- [x] **T071** `[AC-25]` `[Phase 3]` `[Size: S]` 编写覆盖导入复核测试：PENDING 不可生效、APPROVED 生效、REJECTED 终止、发起人自审被拒。
   - **文件**：`backend/system-service/src/test/java/cn/njuit/system/domain/review/ReviewRequestPolicyTest.java`
   - **依赖**：T008
   - **验证**：4 条用例；自审返回 403；未复核批次 `status` 保持原值
   - **完成判据**：覆盖 INV-10 与 AC-25 的四种状态路径
   - **来源**：`spec.md#INV-10, AC-25`、`db-design.md#CONSTRAINT-33`
 
-- [ ] **T072** `[AC-25]` `[Phase 3]` `[Size: M]` 实现复核单服务与覆盖导入绑定：发起、审批、生效、拒绝，并接入 `data-service` 覆盖流程。
-  - **文件**：`backend/system-service/src/main/java/cn/njuit/system/application/review/ReviewRequestService.java`、`backend/system-service/src/main/java/cn/njuit/system/domain/review/ReviewRequestPolicy.java`、`backend/data-service/src/main/java/cn/njuit/data/application/ingest/OverwriteImportService.java`
+- [x] **T072** `[AC-25]` `[Phase 3]` `[Size: M]` 实现复核单服务与覆盖导入绑定：发起、审批、生效、拒绝，并接入 `data-service` 覆盖流程。
+  - **文件**：`backend/system-service/src/main/java/cn/njuit/system/application/review/ReviewService.java`、`ReviewRequestPolicy.java`、`HttpReviewApplier.java`、`backend/data-service/src/main/java/cn/njuit/data/application/ingest/OverwriteReviewService.java`、`backend/data-service/src/main/resources/db/migration/V5__overwrite_staging.sql`
   - **依赖**：T071
   - **验证**：T071 全绿；覆盖批次 `APPLIED` 前必须存在 `APPROVED` 复核单
   - **完成判据**：复核单状态机与 `plan.md` 一致，接口在 `docs/api-contract.md` 的 `/reviews` 下可见

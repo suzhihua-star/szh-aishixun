@@ -37,9 +37,10 @@
 | `/imports/{id}/validate` | POST | 重新校验 | — | `BatchView` | 404/409/422 |
 | `/imports/{id}/confirm` | POST | 确认入库 | — | `BatchView(已入库)` | 404/409/422/503 |
 | `/imports/{id}/overwrite` | POST | 覆盖导入（须已批准复核单） | `{reviewNo}` | `BatchView` | 403/409/422 |
+| `/imports/{id}/review` | POST | 复核裁决回调（system → data，仅内部） | `{approved,reviewerId,reviewId,reason}` | `BatchView` | 404/409/422 |
 | `/reviews` | POST | 发起复核（覆盖导入/权限变更） | `{reviewType,objectType,objectId,reason}` | `{reviewNo,status}` | 403/422 |
 | `/reviews` | GET | 待复核队列 | `status,reviewType,page` | `Page<ReviewView>` | 403 |
-| `/reviews/{id}/decide` | POST | 复核决定 | `{decision(APPROVE/REJECT),reason}` | `ReviewView` | 403/404/409/422 |
+| `/reviews/{id}/decide` | POST | 复核决定 | `{approve:boolean,reason}` | `ReviewView` | 403/404/409/422 |
 | `/enterprises` | GET | 企业查询 | `region,keyword,page` | `Page<EnterpriseView>` | 401 |
 | `/jobs` | GET | 岗位查询 | `region,skillId,keyword` | `Page<JobView>` | 401 |
 | `/jobs/{id}` | GET | 岗位详情 | — | `JobDetail`（技能、来源、版本） | 404 |

@@ -6,6 +6,7 @@ import cn.njuit.data.application.ingest.ImportCommand;
 import cn.njuit.data.application.ingest.ImportOutcome;
 import cn.njuit.data.application.ingest.ImportRow;
 import cn.njuit.data.application.ingest.IngestApplicationService;
+import cn.njuit.data.application.ingest.OverwriteReviewService;
 import cn.njuit.data.interfaces.web.dto.BatchView;
 import cn.njuit.data.interfaces.web.dto.ImportRequestDto;
 import cn.njuit.data.interfaces.web.dto.ImportRowRequest;
@@ -40,13 +41,16 @@ public class ImportController {
     private final IngestApplicationService ingestApplicationService;
     private final ImportBatchMapper importBatchMapper;
     private final DataSourceMapper dataSourceMapper;
+    private final OverwriteReviewService overwriteReviewService;
 
     public ImportController(IngestApplicationService ingestApplicationService,
                             ImportBatchMapper importBatchMapper,
-                            DataSourceMapper dataSourceMapper) {
+                            DataSourceMapper dataSourceMapper,
+                            OverwriteReviewService overwriteReviewService) {
         this.ingestApplicationService = ingestApplicationService;
         this.importBatchMapper = importBatchMapper;
         this.dataSourceMapper = dataSourceMapper;
+        this.overwriteReviewService = overwriteReviewService;
     }
 
     @PostMapping
@@ -75,6 +79,22 @@ public class ImportController {
         return ResponseEntity.ok(ApiResponse.ok(outcome));
     }
 
+    @PostMapping("/{id}/review")
+    public ResponseEntity<ApiResponse<OverwriteReviewService.OverwriteApplyOutcome>> review(
+            @PathVariable("id") long id,
+            @RequestBody ReviewDecisionRequest body,
+            @RequestHeader(value = "X-User-Id", required = false) Long userId) {
+        if (body == null || body.approved == null) {
+            return ResponseEntity.badRequest()
+                    .body(ApiResponse.error(ErrorCode.INVALID_ARGUMENT, "approved 不能为空"));
+        }
+        long reviewer = body.reviewerId != null ? body.reviewerId.longValue()
+                : (userId == null ? 0L : userId.longValue());
+        OverwriteReviewService.OverwriteApplyOutcome outcome =
+                overwriteReviewService.apply(id, body.approved.booleanValue(), reviewer);
+        return ResponseEntity.ok(ApiResponse.ok(outcome));
+    }
+
     @GetMapping
     public ResponseEntity<ApiResponse<List<BatchView>>> list(
             @RequestParam(value = "limit", defaultValue = "50") int limit) {
@@ -98,5 +118,13 @@ public class ImportController {
 
     private static boolean isBlank(String value) {
         return value == null || value.trim().isEmpty();
+    }
+
+    /** 覆盖导入复核裁决：approved + 复核人（也可由 X-User-Id 提供）。 */
+    public static class ReviewDecisionRequest {
+        public Boolean approved;
+        public Long reviewerId;
+        public Long reviewId;
+        public String reason;
     }
 }

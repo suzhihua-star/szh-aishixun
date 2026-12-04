@@ -61,7 +61,7 @@ class MigrationConstraintTest {
         migrate("curriculum_db", "../curriculum-service/src/main/resources/db/migration");
         migrate("system_db", "../system-service/src/main/resources/db/migration");
 
-        assertEquals(17, tableCount("data_db"));
+        assertEquals(18, tableCount("data_db"));
         assertEquals(8, tableCount("ai_db"));
         assertEquals(6, tableCount("curriculum_db"));
         assertEquals(7, tableCount("system_db"));
