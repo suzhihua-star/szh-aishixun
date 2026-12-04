@@ -27,6 +27,8 @@ public class TraceIdRelayFilter implements GlobalFilter, Ordered {
         ServerWebExchange mutated = exchange.mutate()
                 .request(builder -> builder.headers(headers -> headers.set(TraceId.HEADER, traceId)))
                 .build();
+        // 立即写一次，便于测试与调用方在响应提交前读取；提交前再确保一次（set 幂等，不会出现重复值）
+        mutated.getResponse().getHeaders().set(TraceId.HEADER, traceId);
         mutated.getResponse().beforeCommit(() -> {
             mutated.getResponse().getHeaders().set(TraceId.HEADER, traceId);
             return Mono.empty();
