@@ -23,9 +23,9 @@
 
       <dl class="hero-stats">
         <div class="stat">
-          <dt>招聘记录</dt>
-          <dd>13,464</dd>
-          <span>智联招聘 2024 样本</span>
+          <dt>招聘需求</dt>
+          <dd>13,380</dd>
+          <span>数据集 13,464 行去重后</span>
         </div>
         <div class="stat">
           <dt>覆盖企业</dt>
@@ -39,7 +39,7 @@
         </div>
       </dl>
 
-      <p class="hero-foot">数据来源：智联招聘 2024 公开岗位数据 · 演示环境</p>
+      <p class="hero-foot">数据来源：智联招聘 2024 公开岗位数据（已全量入库）· 演示环境</p>
     </section>
 
     <section class="login-panel">
