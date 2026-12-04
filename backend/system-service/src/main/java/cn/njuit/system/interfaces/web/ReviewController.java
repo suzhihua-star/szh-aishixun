@@ -2,6 +2,7 @@ package cn.njuit.system.interfaces.web;
 
 import cn.njuit.common.web.ApiResponse;
 import cn.njuit.system.application.review.ReviewService;
+import cn.njuit.system.application.system.AuthorizationService;
 import java.util.List;
 import java.util.Map;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,15 +25,21 @@ import org.springframework.web.bind.annotation.RestController;
 public class ReviewController {
 
     private final ReviewService reviewService;
+    private final AuthorizationService authorizationService;
 
-    public ReviewController(ReviewService reviewService) {
+    public ReviewController(ReviewService reviewService, AuthorizationService authorizationService) {
         this.reviewService = reviewService;
+        this.authorizationService = authorizationService;
     }
 
     @GetMapping
     public ApiResponse<List<Map<String, Object>>> list(
             @RequestParam(required = false) String status,
-            @RequestParam(defaultValue = "100") int limit) {
+            @RequestParam(defaultValue = "100") int limit,
+            @RequestHeader(value = "X-User-Id", required = false) Long operatorId) {
+        // 复核清单只对具备复核权限的角色开放（AC-21）。
+        authorizationService.require(operatorId == null ? 0L : operatorId,
+                "review_decide", "REVIEW", "*");
         return ApiResponse.ok(reviewService.list(status, limit));
     }
 
@@ -61,6 +68,7 @@ public class ReviewController {
         long userId = operatorId == null ? 0L : operatorId;
         String username = operatorName == null || operatorName.trim().isEmpty()
                 ? "user-" + userId : operatorName;
+        authorizationService.require(userId, "review_decide", "REVIEW", String.valueOf(id));
         return ApiResponse.ok(
                 reviewService.decide(id, body.approve, body.reason, userId, username));
     }

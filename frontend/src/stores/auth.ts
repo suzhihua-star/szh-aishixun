@@ -117,6 +117,14 @@ export const useAuthStore = defineStore('auth', {
       this.user = null
       localStorage.removeItem(TOKEN_STORAGE_KEY)
     },
+    /** token 是否已过期（restore 之前也能判断，供路由守卫兜底）。 */
+    isExpired(): boolean {
+      if (!this.token) {
+        return false
+      }
+      const payload = decodePayload(this.token)
+      return !!payload?.exp && payload.exp * 1000 < Date.now()
+    },
     canSee(menu: string): boolean {
       return this.menus.has(menu)
     }
