@@ -34,9 +34,11 @@ public class AuditService {
     public void record(String eventType, String result, Long userId, String username,
             String objectType, String objectId, String detailJson) {
         try {
+            String requestId = cn.njuit.common.web.TraceId.current();
             jdbc.update("INSERT INTO audit_log (user_id, username, event_type, object_type, object_id,"
-                            + " result, detail, log_date) VALUES (?, ?, ?, ?, ?, ?, CAST(? AS JSON), CURRENT_DATE)",
-                    userId, username, eventType, objectType, objectId, result, detailJson);
+                            + " result, detail, log_date, request_id)"
+                            + " VALUES (?, ?, ?, ?, ?, ?, CAST(? AS JSON), CURRENT_DATE, ?)",
+                    userId, username, eventType, objectType, objectId, result, detailJson, requestId);
         } catch (DataAccessException ex) {
             // 审计写不进去时，宁可拒绝主操作（503），也不能出现无账可查的成功
             LOG.warn("审计写入失败，主操作将回滚（traceId={}, event={}, object={}:{}）",

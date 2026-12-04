@@ -91,6 +91,19 @@ class AuditAndExportTest {
     }
 
     @Test
+    void recordPersistsTraceIdFromMdc() {
+        org.slf4j.MDC.put(cn.njuit.common.web.TraceId.MDC_KEY, "trace-import-0001");
+        try {
+            auditService.record("DATA_IMPORT", "SUCCESS", 1L, "admin", "BATCH", "9", "{}");
+        } finally {
+            org.slf4j.MDC.remove(cn.njuit.common.web.TraceId.MDC_KEY);
+        }
+        String requestId = jdbc.queryForObject(
+                "SELECT request_id FROM audit_log ORDER BY id DESC LIMIT 1", String.class);
+        assertEquals("trace-import-0001", requestId);
+    }
+
+    @Test
     void exportMatchesLogsAndIsItselfAudited() {
         auditService.record("LOGIN", "SUCCESS", 1L, "admin", "USER", "1", "{\"ip\":\"127.0.0.1\"}");
         auditService.record("DATA_IMPORT", "SUCCESS", 1L, "admin", "BATCH", "7", "{\"rows\":2}");
