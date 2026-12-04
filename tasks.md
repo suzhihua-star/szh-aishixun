@@ -450,7 +450,7 @@
   - **完成判据**：无裸英文错误码直接暴露给用户
   - **来源**：`docs/api-contract.md#3`、`plan.md#3 联动约束`
 
-- [ ] **T059** `[ARCH-D2]` `[Phase 6]` `[Size: S]` 建立契约同步检查：后端导出 `contract.json`，前端脚本比对字段与可空性，CI 阻断差异。
+- [x] **T059** `[ARCH-D2]` `[Phase 6]` `[Size: S]` 建立契约同步检查：后端导出 `contract.json`，前端脚本比对字段与可空性，CI 阻断差异。
   - **文件**：`docs/api/contract.json`、`frontend/scripts/check-contract.mjs`、`.github/workflows/contract.yml`
   - **依赖**：T045, T044
   - **验证**：故意删除一个字段后脚本退出码非 0

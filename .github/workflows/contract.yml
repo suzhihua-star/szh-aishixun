@@ -1,0 +1,26 @@
+name: contract
+
+on:
+  pull_request:
+    paths:
+      - 'frontend/src/types/api.ts'
+      - 'docs/api/contract.json'
+      - 'frontend/scripts/check-contract.mjs'
+      - '.github/workflows/contract.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'frontend/src/types/api.ts'
+      - 'docs/api/contract.json'
+      - 'frontend/scripts/check-contract.mjs'
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: 契约同步检查（T059）
+        run: node frontend/scripts/check-contract.mjs

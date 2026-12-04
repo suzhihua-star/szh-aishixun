@@ -1,0 +1,128 @@
+{
+  "version": "1.0.0",
+  "generatedAt": "2026-12-04",
+  "source": "docs/api-contract.md + 各服务 Controller DTO",
+  "dtos": {
+    "SourceView": {
+      "fields": {
+        "id": { "type": "number", "nullable": false },
+        "code": { "type": "string", "nullable": false },
+        "name": { "type": "string", "nullable": false },
+        "type": { "type": "string", "nullable": false },
+        "authorized": { "type": "boolean", "nullable": false },
+        "authorizationDate": { "type": "string", "nullable": true },
+        "status": { "type": "string", "nullable": false },
+        "complianceNote": { "type": "string", "nullable": true }
+      }
+    },
+    "BatchView": {
+      "fields": {
+        "batchId": { "type": "number", "nullable": false },
+        "batchNo": { "type": "string", "nullable": false },
+        "sourceId": { "type": "number", "nullable": false },
+        "status": { "type": "string", "nullable": false },
+        "totalRows": { "type": "number", "nullable": false },
+        "successRows": { "type": "number", "nullable": false },
+        "failedRows": { "type": "number", "nullable": false }
+      }
+    },
+    "TraceResponse": {
+      "fields": {
+        "postingId": { "type": "number", "nullable": false },
+        "sourceId": { "type": "number", "nullable": false },
+        "sourceCode": { "type": "string", "nullable": false },
+        "sourceName": { "type": "string", "nullable": false },
+        "batchId": { "type": "number", "nullable": true },
+        "batchNo": { "type": "string", "nullable": true },
+        "importedAt": { "type": "string", "nullable": true },
+        "importedBy": { "type": "number", "nullable": true },
+        "salaryMin": { "type": "number", "nullable": true },
+        "salaryMax": { "type": "number", "nullable": true },
+        "publishDate": { "type": "string", "nullable": true },
+        "dedupeKey": { "type": "string", "nullable": false },
+        "versions": { "type": "array", "nullable": false }
+      }
+    },
+    "PostingSummary": {
+      "fields": {
+        "id": { "type": "number", "nullable": false },
+        "enterpriseName": { "type": "string", "nullable": false },
+        "jobName": { "type": "string", "nullable": false },
+        "city": { "type": "string", "nullable": false },
+        "publishDate": { "type": "string", "nullable": true },
+        "sourceCode": { "type": "string", "nullable": false },
+        "sourceName": { "type": "string", "nullable": false },
+        "batchNo": { "type": "string", "nullable": true }
+      }
+    },
+    "ReviewView": {
+      "fields": {
+        "id": { "type": "number", "nullable": false },
+        "status": { "type": "string", "nullable": false },
+        "reviewType": { "type": "string", "nullable": false },
+        "reason": { "type": "string", "nullable": true },
+        "reviewedBy": { "type": "number", "nullable": true }
+      }
+    },
+    "SkillView": {
+      "fields": {
+        "id": { "type": "number", "nullable": false },
+        "skillCode": { "type": "string", "nullable": false },
+        "skillName": { "type": "string", "nullable": false },
+        "skillType": { "type": "string", "nullable": false },
+        "status": { "type": "string", "nullable": false },
+        "mergedIntoId": { "type": "number", "nullable": true },
+        "versionNo": { "type": "number", "nullable": false },
+        "aliasCount": { "type": "number", "nullable": false }
+      }
+    },
+    "ProposalView": {
+      "fields": {
+        "id": { "type": "number", "nullable": false },
+        "proposalNo": { "type": "string", "nullable": false },
+        "academicYear": { "type": "string", "nullable": false },
+        "proposalType": { "type": "string", "nullable": false },
+        "title": { "type": "string", "nullable": false },
+        "content": { "type": "string", "nullable": false },
+        "rationale": { "type": "string", "nullable": true },
+        "evidenceStatus": { "type": "string", "nullable": false },
+        "reviewStatus": { "type": "string", "nullable": false },
+        "versionNo": { "type": "number", "nullable": false },
+        "createdAt": { "type": "string", "nullable": true }
+      }
+    },
+    "AuditEntry": {
+      "fields": {
+        "id": { "type": "number", "nullable": false },
+        "event_time": { "type": "string", "nullable": false },
+        "username": { "type": "string", "nullable": true },
+        "event_type": { "type": "string", "nullable": true },
+        "object_type": { "type": "string", "nullable": true },
+        "object_id": { "type": "string", "nullable": true },
+        "result": { "type": "string", "nullable": true },
+        "user_id": { "type": "number", "nullable": true }
+      }
+    },
+    "UserView": {
+      "fields": {
+        "id": { "type": "number", "nullable": false },
+        "username": { "type": "string", "nullable": false },
+        "displayName": { "type": "string", "nullable": false },
+        "status": { "type": "string", "nullable": false },
+        "roles": { "type": "array", "nullable": false },
+        "lastLoginAt": { "type": "string", "nullable": true }
+      }
+    },
+    "RoleView": {
+      "fields": {
+        "id": { "type": "number", "nullable": false },
+        "roleCode": { "type": "string", "nullable": false },
+        "roleName": { "type": "string", "nullable": false },
+        "roleType": { "type": "string", "nullable": true },
+        "description": { "type": "string", "nullable": true },
+        "permissionCount": { "type": "number", "nullable": false }
+      }
+    }
+  }
+}
+
