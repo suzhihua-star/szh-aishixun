@@ -82,11 +82,18 @@ public class AuditService {
 
     /** 导出 CSV（AC-22）：内容来自日志本身，导出动作同时入审计。 */
     public String exportCsv(LocalDate from, LocalDate to) {
+        return exportCsv(from, to, "system");
+    }
+
+    public String exportCsv(LocalDate from, LocalDate to, String operator) {
         if (from != null && to != null && to.isBefore(from)) {
             throw new IllegalArgumentException("结束日期不能早于开始日期");
         }
         List<Map<String, Object>> rows = query(null, null, null, from, to, 500, 0);
-        StringBuilder csv = new StringBuilder("时间,用户,事件,对象,结果\n");
+        String exportedAt = java.time.LocalDateTime.now()
+                .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        StringBuilder csv = new StringBuilder();
+        csv.append("时间,用户,事件,对象,结果\n");
         for (Map<String, Object> row : rows) {
             csv.append(csvCell(row.get("event_time")))
                     .append(',').append(csvCell(row.get("username")))
@@ -96,7 +103,10 @@ public class AuditService {
                     .append(',').append(csvCell(row.get("result")))
                     .append('\n');
         }
-        record("OTHER", "SUCCESS", null, "SYSTEM", "EXPORT", "AUDIT_LOG",
+        csv.append("# 导出时间,").append(exportedAt)
+                .append(",操作人,").append(csvCell(operator))
+                .append(",范围,").append(from).append(" ~ ").append(to).append('\n');
+        record("DATA_EXPORT", "SUCCESS", null, operator, "EXPORT", "AUDIT_LOG",
                 "{\"from\":\"" + (from == null ? "" : from) + "\",\"to\":\""
                         + (to == null ? "" : to) + "\",\"rows\":" + rows.size() + "}");
         return csv.toString();

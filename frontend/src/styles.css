@@ -871,3 +871,12 @@ h1, h2, h3 {
   padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
 }
 .evidence-list .muted { margin-left: auto; }
+/* 用户与角色、审计页补充样式（T057） */
+tr.selected { background: rgba(37, 99, 235, 0.07); }
+tr.selected td { color: var(--text-strong, #0f172a); font-weight: 600; }
+.checkbox-list { display: grid; gap: 10px; margin: 14px 0; }
+.checkbox { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line, #e2e8f0); border-radius: 10px; }
+.checkbox input { margin-top: 4px; }
+.checkbox span { display: flex; flex-direction: column; gap: 2px; }
+.checkbox em { font-style: normal; color: var(--muted); font-size: 12px; }
+.checkbox small { font-size: 12px; }

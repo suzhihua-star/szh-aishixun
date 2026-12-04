@@ -39,6 +39,7 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
     private static final String BEARER_PREFIX = "Bearer ";
     private static final String USER_ID_HEADER = "X-User-Id";
     private static final String USER_ROLES_HEADER = "X-User-Roles";
+    private static final String USER_NAME_HEADER = "X-User-Name";
 
     private static final List<String> WHITELIST = Arrays.asList(
             "/actuator/**", "/api/v1/auth/login");
@@ -85,7 +86,12 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
                 .headers(headers -> {
                     headers.remove(USER_ID_HEADER);
                     headers.remove(USER_ROLES_HEADER);
+                    headers.remove(USER_NAME_HEADER);
                     headers.set(USER_ID_HEADER, userId);
+                    Object name = claims.get("username");
+                    if (name != null) {
+                        headers.set(USER_NAME_HEADER, String.valueOf(name));
+                    }
                     if (roles != null && !roles.trim().isEmpty()) {
                         headers.set(USER_ROLES_HEADER, roles);
                     }

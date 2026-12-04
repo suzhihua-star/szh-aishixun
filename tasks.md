@@ -434,8 +434,8 @@
   - **完成判据**：AC-18 的「依据可追溯」在 UI 上可验证
   - **来源**：`spec.md#AC-18`
 
-- [ ] **T057** `[AC-20]` `[AC-21]` `[AC-22]` `[Phase 5]` `[Size: M]` 实现审计与系统管理页（日志筛选、只读提示、导出、用户角色）。
-  - **文件**：`frontend/src/views/AuditLogView.vue`、`frontend/src/views/UserRoleView.vue`、`frontend/src/components/AuditExportDialog.vue`
+- [x] **T057** `[AC-20]` `[AC-21]` `[AC-22]` `[Phase 5]` `[Size: M]` 实现审计与系统管理页（日志筛选、只读提示、导出、用户角色）。
+  - **文件**：`frontend/src/views/AuditView.vue`（复用既有路由页，未另建 AuditLogView）、`frontend/src/views/UserRoleView.vue`、`frontend/src/components/AuditExportDialog.vue`、`frontend/src/stores/audit.ts`、`frontend/src/stores/userAdmin.ts`；后端 `system-service/.../interfaces/web/UserController.java`、`application/user/UserAdminService.java`
   - **依赖**：T049, T047
   - **验证**：审计员界面无编辑/删除入口；导出后提示生成时间与操作人
   - **完成判据**：AC-20/22 的 UI 约束可见，AC-21 的角色管理可操作

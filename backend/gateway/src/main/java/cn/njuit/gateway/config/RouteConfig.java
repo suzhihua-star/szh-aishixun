@@ -22,7 +22,7 @@ public class RouteConfig {
                                        @Value("${services.curriculum-uri}") String curriculumUri) {
         return builder.routes()
                 .route("system-service", r -> r
-                        .path("/api/v1/auth/**", "/api/v1/users/**", "/api/v1/audit/**", "/api/v1/reviews/**")
+                        .path("/api/v1/auth/**", "/api/v1/users/**", "/api/v1/roles/**", "/api/v1/audit/**", "/api/v1/reviews/**")
                         .uri(systemUri))
                 .route("data-service", r -> r
                         .path("/api/v1/sources/**", "/api/v1/batches/**", "/api/v1/imports/**",

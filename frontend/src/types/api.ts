@@ -283,3 +283,31 @@ export interface ProposalProject {
   status: string
   sortNo: number
 }
+export interface AuditEntry {
+  id: number
+  event_time: string
+  username: string | null
+  event_type: string | null
+  object_type: string | null
+  object_id: string | null
+  result: string | null
+  user_id?: number | null
+}
+
+export interface UserView {
+  id: number
+  username: string
+  displayName: string
+  status: string
+  roles: string[]
+  lastLoginAt: string | null
+}
+
+export interface RoleView {
+  id: number
+  roleCode: string
+  roleName: string
+  roleType: string | null
+  description: string | null
+  permissionCount: number
+}

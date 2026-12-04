@@ -36,7 +36,7 @@ if (-not $mysqlReady) { throw 'MySQL 容器未就绪，请确认 Docker Desktop 
 if ($ResetDb) {
   Write-Host '      清空并重建四个库（-ResetDb）...'
   docker cp (Join-Path $PSScriptRoot 'reset-db.sql') industry-mysql:/tmp/reset-db.sql 2>&1 | Out-Null
-  docker exec industry-mysql sh -c 'mysql -uroot -prootpw < /tmp/reset-db.sql' 2>&1 | Out-Null
+  docker exec industry-mysql sh -c 'mysql -uroot -prootpw --default-character-set=utf8mb4 < /tmp/reset-db.sql' 2>&1 | Out-Null
   if ($LASTEXITCODE -ne 0) { throw '重建数据库失败' }
 }
 
@@ -103,10 +103,14 @@ if (-not $allUp) { Write-Host '      有服务未就绪，先修日志再继续�
 
 Write-Host '[5/6] 写入演示账号与演示数据源（幂等）...'
 docker cp (Join-Path $PSScriptRoot 'seed-system.sql') industry-mysql:/tmp/seed-system.sql 2>&1 | Out-Null
-$seed = & docker exec industry-mysql sh -c 'mysql -uroot -prootpw system_db < /tmp/seed-system.sql' 2>&1
+$seed = & docker exec industry-mysql sh -c 'mysql -uroot -prootpw --default-character-set=utf8mb4 system_db < /tmp/seed-system.sql' 2>&1
 if ($LASTEXITCODE -ne 0) { Write-Host $seed; Write-Host '      演示账号写入失败（多半是服务尚未建表）' }
 docker cp (Join-Path $PSScriptRoot 'seed-data.sql') industry-mysql:/tmp/seed-data.sql 2>&1 | Out-Null
-$seedData = & docker exec industry-mysql sh -c 'mysql -uroot -prootpw data_db < /tmp/seed-data.sql' 2>&1
+$seedData = & docker exec industry-mysql sh -c 'mysql -uroot -prootpw --default-character-set=utf8mb4 data_db < /tmp/seed-data.sql' 2>&1
+docker cp (Join-Path $PSScriptRoot 'fix-encoding.sql') industry-mysql:/tmp/fix-encoding.sql 2>&1 | Out-Null
+& docker exec industry-mysql sh -c 'mysql -uroot -prootpw --default-character-set=utf8mb4 < /tmp/fix-encoding.sql' 2>&1 | Out-Null
+docker cp (Join-Path $PSScriptRoot 'grant-roles.sql') industry-mysql:/tmp/grant-roles.sql 2>&1 | Out-Null
+& docker exec industry-mysql sh -c 'mysql -uroot -prootpw --default-character-set=utf8mb4 system_db < /tmp/grant-roles.sql' 2>&1 | Out-Null
 if ($LASTEXITCODE -ne 0) { Write-Host $seedData; Write-Host '      演示数据源写入失败' }
 
 Write-Host '[6/6] 启动前端开发服务器（5173）...'

@@ -98,6 +98,16 @@ export const router = createRouter({
           }
         },
         {
+          path: 'system/users',
+          name: 'users',
+          component: () => import('@/views/UserRoleView.vue'),
+          meta: {
+            title: '用户与角色',
+            menu: 'users',
+            roles: ['SYSTEM_ADMIN', 'SAFETY_ADMIN']
+          }
+        },
+        {
           path: 'analysis',
           name: 'analysis',
           component: () => import('@/views/AnalysisView.vue'),
