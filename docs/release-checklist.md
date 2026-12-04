@@ -17,6 +17,8 @@
 | 9 | TraceId 贯通 | 固定 `X-Trace-Id` 登录，查响应头 / gateway 日志 / 服务日志 / `audit_log.request_id` | ✅ 四处一致（`trace-e2e-0003` 实测） |
 | 10 | 每日巡检 | `mvn -pl system-service -Dtest=InspectionJobTest test` | ✅ 2 例：孤儿版本、卡住批次、长期预测各命中并通过审计可查 |
 
+| 11 | 浏览器 E2E | `pnpm e2e`（系统 Edge，Playwright） | ✅ 2 条：`T063 主链路`（导入→追溯→复核→统计→预测页）、`T064 建议与审计`（依据链→评审→导出→越权拦截），共 4.2s 通过 |
+
 ## 2. 验收标准覆盖
 
 - 27 条 AC 均已在 `tasks.md` §9 矩阵登记，对应测试/联调证据见各任务卡。

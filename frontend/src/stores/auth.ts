@@ -29,7 +29,12 @@ function decodePayload(token: string): JwtPayload | null {
     return null
   }
   try {
-    const json = atob(parts[1].replace(/-/g, '+').replace(/_/g, '/'))
+    let base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/')
+    // JWT 载荷通常不带 padding，atob 对长度不是 4 的倍数会直接抛错，导致刷新后误登出
+    while (base64.length % 4 !== 0) {
+      base64 += '='
+    }
+    const json = atob(base64)
     return JSON.parse(decodeURIComponent(escape(json))) as JwtPayload
   } catch {
     return null
