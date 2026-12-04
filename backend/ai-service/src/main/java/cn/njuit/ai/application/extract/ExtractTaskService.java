@@ -4,6 +4,7 @@ import cn.njuit.ai.domain.extract.EligibilityDecision;
 import cn.njuit.ai.domain.extract.EligibilityPolicy;
 import cn.njuit.ai.domain.extract.ExtractionReviewStatus;
 import cn.njuit.ai.domain.extract.RiskLevel;
+import cn.njuit.ai.infrastructure.prompt.PromptRegistry;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
@@ -39,11 +40,13 @@ public class ExtractTaskService {
 
     private final JdbcTemplate jdbcTemplate;
     private final ObjectMapper objectMapper;
+    private final PromptRegistry promptRegistry;
     private final EligibilityPolicy eligibilityPolicy = new EligibilityPolicy(AUTO_APPROVE_THRESHOLD);
 
-    public ExtractTaskService(JdbcTemplate jdbcTemplate, ObjectMapper objectMapper) {
+    public ExtractTaskService(JdbcTemplate jdbcTemplate, ObjectMapper objectMapper, PromptRegistry promptRegistry) {
         this.jdbcTemplate = jdbcTemplate;
         this.objectMapper = objectMapper;
+        this.promptRegistry = promptRegistry;
     }
 
     /** 入队一次抽取，target_scope 记录本次覆盖的岗位范围。 */
@@ -94,11 +97,26 @@ public class ExtractTaskService {
 
     /**
      * 写入一条抽取结果，并根据字段风险与置信度决定复核状态（INV-04）。
+     *
+     * <p>未显式给出提示词版本时取注册表中的当前版本，保证每条结果都能回答「用哪版提示词抽的」（AC-26）。
      */
     @Transactional
     public long recordResult(long taskId, long jobId, Long postingId, String candidateText, Long skillId,
                              String candidateType, Double confidence, String fieldRisk,
                              String modelVersion, long operatorId) {
+        return recordResult(taskId, jobId, postingId, candidateText, skillId, candidateType, confidence,
+                fieldRisk, modelVersion, operatorId,
+                promptRegistry.currentVersion("job-skill-extract"), null);
+    }
+
+    /**
+     * 写入一条抽取结果，并显式记下提示词版本与输入指纹，供按版本重放（AC-26）。
+     */
+    @Transactional
+    public long recordResult(long taskId, long jobId, Long postingId, String candidateText, Long skillId,
+                             String candidateType, Double confidence, String fieldRisk,
+                             String modelVersion, long operatorId,
+                             String promptVersion, String inputHash) {
         RiskLevel risk = "LOW".equalsIgnoreCase(fieldRisk) ? RiskLevel.LOW : RiskLevel.KEY;
         EligibilityDecision decision = eligibilityPolicy.decide(risk, confidence, modelVersion, false);
         ExtractionReviewStatus reviewStatus = decision.reviewStatus();
@@ -107,8 +125,9 @@ public class ExtractTaskService {
         jdbcTemplate.update(connection -> {
             PreparedStatement ps = connection.prepareStatement(
                     "INSERT INTO extract_result (task_id, job_id, posting_id, candidate_text, skill_id,"
-                            + " candidate_type, confidence, field_risk, review_status, model_version)"
-                            + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                            + " candidate_type, confidence, field_risk, review_status, model_version,"
+                            + " prompt_version, input_hash)"
+                            + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     Statement.RETURN_GENERATED_KEYS);
             ps.setLong(1, taskId);
             ps.setLong(2, jobId);
@@ -132,6 +151,12 @@ public class ExtractTaskService {
             ps.setString(8, risk.name());
             ps.setString(9, reviewStatus.name());
             ps.setString(10, modelVersion);
+            ps.setString(11, promptVersion);
+            if (inputHash == null) {
+                ps.setNull(12, java.sql.Types.CHAR);
+            } else {
+                ps.setString(12, inputHash);
+            }
             return ps;
         }, keyHolder);
         Number key = keyHolder.getKey();

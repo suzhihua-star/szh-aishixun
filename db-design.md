@@ -4,13 +4,13 @@
 
 | 字段 | 内容 |
 |---|---|
-| 状态 | 草案（v0.3 修订，待评审） |
+| 状态 | 草案（v0.6 修订，待评审） |
 | 作者 | 待确认 |
 | 日期 | 2026-11-27 |
 | 关联需求文档版本 | `spec.md` v0.3（草案，待复核） |
 | 关联配置文档 | `AGENTS.md`（技术栈与工程约定） |
 | 数据库 | MySQL 8.0（关系型，InnoDB），按服务拆 4 个 schema |
-| 版本 | v0.5（新增覆盖导入暂存表 TABLE-39；沿用预测 1–2 年与智联 2024 数据集） |
+| 版本 | v0.6（extract_result 增加提示词版本与输入指纹，支撑 AC-26 重放；其余沿用 v0.5） |
 
 ## 2. 设计背景与目标
 
@@ -432,6 +432,8 @@ erDiagram
 | FIELD-159 | model_version | VARCHAR(64) | NOT NULL | — | 抽取模型版本 | INV-04 |
 | FIELD-160 | reviewed_by | BIGINT UNSIGNED | NULL, FK → sys_user.id | NULL | 复核人 | AC-10 |
 | FIELD-161 | reviewed_at | DATETIME(3) | NULL | NULL | 复核时间 | AC-10 |
+| FIELD-433 | prompt_version | VARCHAR(40) | NOT NULL | 'job-skill-extract@1.0.0' | 抽取所用提示词版本，用于按版本重放 | AC-26 |
+| FIELD-434 | input_hash | CHAR(64) | NULL | NULL | 输入指纹（SHA-256），与版本、模型版本共同定位一次调用 | AC-26 |
 
 #### TABLE-13 `stat_snapshot` 统计快照（ENTITY-13）
 
@@ -911,6 +913,7 @@ erDiagram
 | INDEX-42 | idx_posting_year_city | job_posting | publish_year, region_city | 复合 | 年度×区域聚合 | AC-12 |
 | INDEX-43 | idx_posting_type | job_posting | posting_type, publish_date | 复合 | 招聘类别趋势 | 指标 2 |
 | INDEX-44 | uk_region_city | region_dict | city_name | 唯一 | 城市唯一 | 指标 2 |
+| INDEX-45 | idx_extract_replay | extract_result | prompt_version, model_version, input_hash | 复合 | 按提示词版本重放 | AC-26 |
 | INDEX-45 | idx_staging_batch_status | import_overwrite_staging | batch_id, status | 复合 | 复核队列回查 | INV-10、AC-25 |
 
 > 说明：索引均按已确认查询路径建立（看板区域+时间聚合、岗位下钻、复核队列、复算取序列、审计按人与事件筛）。全文检索索引因 TBD-04 未决，标 `待确认`，不预建。
@@ -1059,6 +1062,8 @@ erDiagram
 | FIELD-422 | province_name | VARCHAR(20) | 江苏 / 浙江 / 上海 / 安徽 / 其他 | — | region_dict |
 | FIELD-423 | city_code | VARCHAR(12) | 行政区划代码 | — | region_dict |
 | FIELD-424 | created_at | DATETIME(3) | — | 创建时间 | region_dict |
+| FIELD-433 | prompt_version | VARCHAR(40) | 版本号 | 默认 'job-skill-extract@1.0.0' | extract_result |
+| FIELD-434 | input_hash | CHAR(64) | SHA-256 十六进制 | NULL | extract_result |
 
 ## 9. 非功能需求
 
@@ -1245,6 +1250,7 @@ erDiagram
 | FIELD-388～400（审计日志） | REQ-13、REQ-15、INV-02 |
 | FIELD-401～411（复核单） | INV-10、AC-25 |
 | FIELD-412～424（数据集适配字段与区域字典） | 智联招聘 2024 数据集、指标 2、INV-08 |
+| FIELD-433～434（提示词版本与输入指纹） | AC-26、INV-04 |
 | FIELD-425～432（覆盖暂存） | INV-10、AC-25、INV-01 |
 | CONSTRAINT-34～36（幂等键、发布年份、城市唯一） | INV-08、AC-27、指标 2 |
 | INDEX-41～44（幂等、年度区域、类别趋势、城市） | INV-08、AC-12、指标 2 |

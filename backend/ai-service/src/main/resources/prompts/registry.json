@@ -1,0 +1,20 @@
+[
+  {
+    "promptId": "job-skill-extract",
+    "version": "1.0.0",
+    "bodyRef": "docs/prompts/ai-business-prompts.md#P1",
+    "current": false
+  },
+  {
+    "promptId": "job-skill-extract",
+    "version": "1.1.0",
+    "bodyRef": "docs/prompts/ai-business-prompts.md#P1",
+    "current": true
+  },
+  {
+    "promptId": "skill-normalize",
+    "version": "1.0.0",
+    "bodyRef": "docs/prompts/ai-business-prompts.md#P2",
+    "current": true
+  }
+]

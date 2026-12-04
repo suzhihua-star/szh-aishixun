@@ -552,14 +552,14 @@
   - **完成判据**：复核单状态机与 `plan.md` 一致，接口在 `docs/api-contract.md` 的 `/reviews` 下可见
   - **来源**：`spec.md#AC-25`、`plan.md#4`
 
-- [ ] **T073** `[AC-26]` `[Phase 3]` `[Size: S]` 编写提示词版本与重放测试：同 `prompt_version + model_version + input_hash` 返回同结果，版本变更后旧结果仍可重放。
+- [x] **T073** `[AC-26]` `[Phase 3]` `[Size: S]` 编写提示词版本与重放测试：同 `prompt_version + model_version + input_hash` 返回同结果，版本变更后旧结果仍可重放。
   - **文件**：`backend/ai-service/src/test/java/cn/njuit/ai/application/extract/PromptReplayTest.java`
   - **依赖**：T006
   - **验证**：固定输入重放两次结果一致；`prompt_version` 缺失时拒绝调用
   - **完成判据**：覆盖 AC-26 与 INV-04 的模型/版本记录要求
   - **来源**：`spec.md#AC-26`、`docs/prompts/ai-business-prompts.md#版本记录`
 
-- [ ] **T074** `[AC-26]` `[Phase 3]` `[Size: S]` 实现 `PromptRegistry` 与调用记录（版本、模型、输入指纹、耗时、结果摘要）并通过 T073。
+- [x] **T074** `[AC-26]` `[Phase 3]` `[Size: S]` 实现 `PromptRegistry` 与调用记录（版本、模型、输入指纹、耗时、结果摘要）并通过 T073。
   - **文件**：`backend/ai-service/src/main/java/cn/njuit/ai/infrastructure/prompt/PromptRegistry.java`、`backend/ai-service/src/main/java/cn/njuit/ai/application/extract/ExtractTaskService.java`
   - **依赖**：T073
   - **验证**：T073 全绿；`extract_result` 保存 `prompt_version`、`model_version`、`input_hash`
