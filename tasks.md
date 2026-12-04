@@ -457,7 +457,7 @@
   - **完成判据**：契约差异在 CI 可见，阻断合并
   - **来源**：`plan.md#3 联动约束`
 
-- [ ] **T060** `[AC-20]` `[Phase 6]` `[Size: S]` 联调审计失败阻断：模拟审计库不可写，主操作返回 503 且不落业务数据。
+- [x] **T060** `[AC-20]` `[Phase 6]` `[Size: S]` 联调审计失败阻断：模拟审计库不可写，主操作返回 503 且不落业务数据。
   - **文件**：`backend/system-service/src/test/java/cn/njuit/system/audit/AuditFailClosedTest.java`、`docs/ops/audit-fail-closed.md`
   - **依赖**：T044, T057
   - **验证**：故障注入下业务表 0 新增、响应 503、告警日志含 traceId

@@ -4,6 +4,8 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -18,6 +20,8 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class AuditService {
+
+    private static final Logger LOG = LoggerFactory.getLogger(AuditService.class);
 
     private final JdbcTemplate jdbc;
 
@@ -35,6 +39,8 @@ public class AuditService {
                     userId, username, eventType, objectType, objectId, result, detailJson);
         } catch (DataAccessException ex) {
             // 审计写不进去时，宁可拒绝主操作（503），也不能出现无账可查的成功
+            LOG.warn("审计写入失败，主操作将回滚（traceId={}, event={}, object={}:{}）",
+                    cn.njuit.common.web.TraceId.current(), eventType, objectType, objectId);
             throw new AuditUnavailableException("审计写入失败", ex);
         }
     }
