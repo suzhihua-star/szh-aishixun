@@ -65,6 +65,7 @@ const ALL_MENUS = [
   { menu: 'analysis', path: '/analysis', label: '热度分析' },
   { menu: 'courses', path: '/courses', label: '课程覆盖' },
   { menu: 'cases', path: '/cases', label: '案例资源' },
+  { menu: 'proposals', path: '/proposals', label: '年度建议' },
   { menu: 'audit', path: '/audit', label: '审计日志' },
   { menu: 'forecast', path: '/forecast', label: '人才需求预测' },
   { menu: 'alerts', path: '/alerts', label: '预警清单' }

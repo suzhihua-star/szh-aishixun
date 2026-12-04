@@ -127,6 +127,25 @@ export const router = createRouter({
             roles: ['SYSTEM_ADMIN', 'SAFETY_ADMIN', 'MAJOR_LEAD', 'TEACHER', 'DATA_ANALYST']
           }
         },        {
+          path: 'proposals',
+          name: 'proposals',
+          component: () => import('@/views/ProposalListView.vue'),
+          meta: {
+            title: '年度建议',
+            menu: 'proposals',
+            roles: ['SYSTEM_ADMIN', 'SAFETY_ADMIN', 'MAJOR_LEAD', 'TEACHER']
+          }
+        },
+        {
+          path: 'proposals/:id',
+          name: 'proposal-detail',
+          component: () => import('@/views/ProposalDetailView.vue'),
+          meta: {
+            title: '建议详情',
+            menu: 'proposals',
+            roles: ['SYSTEM_ADMIN', 'SAFETY_ADMIN', 'MAJOR_LEAD', 'TEACHER']
+          }
+        },        {
           path: 'alerts',
           name: 'alerts',
           component: () => import('@/views/AlertListView.vue'),

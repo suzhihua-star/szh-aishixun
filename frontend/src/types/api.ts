@@ -252,3 +252,34 @@ export interface CaseResourceView {
   fileSize: number
   kpIds: number[]
 }
+
+/** 专业调整建议（AC-18）。 */
+export interface ProposalView {
+  id: number
+  proposalNo: string
+  academicYear: string
+  proposalType: string
+  title: string
+  content: string
+  rationale: string | null
+  evidenceStatus: string
+  reviewStatus: string
+  versionNo: number
+  createdAt: string | null
+}
+
+export interface ProposalEvidence {
+  evidenceType: string
+  statSnapshotId: number | null
+  forecastResultId: number | null
+  recordVersionId: number | null
+  note: string | null
+}
+
+export interface ProposalProject {
+  itemName: string
+  description: string | null
+  deliverable: string | null
+  status: string
+  sortNo: number
+}

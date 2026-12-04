@@ -427,7 +427,7 @@
   - **来源**：`spec.md#AC-17/19`
   - **实现补记**：课程列表与覆盖接口由 curriculum-service 的 `CourseController`（GET /api/v1/courses、GET /api/v1/courses/{id}/coverage）在联调时补齐；案例上传走既有 `POST /api/v1/cases`。
 
-- [ ] **T056** `[AC-18]` `[Phase 5]` `[Size: M]` 实现年度建议与配套项目清单页（依据链、评审、归档）。
+- [x] **T056** `[AC-18]` `[Phase 5]` `[Size: M]` 实现年度建议与配套项目清单页（依据链、评审、归档）。
   - **文件**：`frontend/src/views/ProposalListView.vue`、`frontend/src/views/ProposalDetailView.vue`、`frontend/src/components/EvidencePanel.vue`
   - **依赖**：T049, T047
   - **验证**：建议详情可逐条展开依据；评审操作后状态即时刷新
