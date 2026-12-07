@@ -13,7 +13,7 @@ powershell -ExecutionPolicy Bypass -File scripts\start-demo.ps1
 
 启动后访问 <http://127.0.0.1:5173>，演示账号：`admin / admin123`、`auditor / audit123`、`teacher / teach123`、`analyst / analyst123`。停止用 `scripts\stop-demo.ps1`。
 
-启用 Nacos 服务发现（可选）：`powershell -ExecutionPolicy Bypass -File scripts\start-demo.ps1 -Nacos`，脚本会启动 `nacos-server:2.2.3`（8848/9848）、把四个业务服务注册到 group `NJUIT_INDUSTRY`，并让网关用 `lb://` 路由；Nacos 控制台 <http://127.0.0.1:8848/nacos>（standalone，无鉴权）。
+启用 Nacos 服务发现（可选）：`powershell -ExecutionPolicy Bypass -File scripts\start-demo.ps1 -Nacos`，脚本会启动 `nacos-server:2.2.3`（8848/9848）、把四个业务服务注册到 group `NJUIT_INDUSTRY`，并让网关用 `lb://` 路由；Nacos 控制台 <http://127.0.0.1:8848/nacos>（standalone，默认开启鉴权：演示账号 nacos/nacos，仅绑定 127.0.0.1；可用 `NACOS_AUTH_TOKEN`、`NACOS_AUTH_IDENTITY_KEY/VALUE` 覆盖，生产环境务必改成随机值）。
 
 ## 文档索引
 

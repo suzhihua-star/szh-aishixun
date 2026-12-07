@@ -25,7 +25,7 @@
 | D7 | 可观测 | TraceId 由 gateway 生成，Feign 透传；日志结构化 | 跨服务排障 |
 | D8 | 一致性 | 本地事务 + 状态机 + 幂等键 + 定时对账；不引入分布式事务框架 | 万级以内 2PC/Seata 成本大于收益 |
 | D9 | 部署形态 | 单机 Docker Compose：5 服务 + 1 个 MySQL（4 schema）+ Nacos + XXL-Job + Nginx；不分区、不上 ES/向量库 | 轻量、可复现，教学演示足够 |
-| D-11 | 服务发现 | Nacos 2.2.3 standalone（`-Nacos` 启动），SCA 2021.0.5.0 discovery，group `NJUIT_INDUSTRY`；网关路由 `lb://<service>`；关闭 SCA 自动注册，改由 common 的 `NacosSelfRegistrationConfiguration` 后台重试注册 | nacos-client 2.2.0 在容器映射端口上的首次 gRPC 握手与 Spring Cloud 注册时机存在竞争，重试可避免中间件抖动放大为启动失败 |
+| D-11 | 服务发现 | Nacos 2.2.3 standalone（`-Nacos` 启动），默认开启鉴权（demo 账号 nacos/nacos，可用 `NACOS_AUTH_TOKEN`/`NACOS_AUTH_IDENTITY_*` 覆盖），SCA 2021.0.5.0 discovery，group `NJUIT_INDUSTRY`；网关路由 `lb://<service>`；关闭 SCA 自动注册，改由 common 的 `NacosSelfRegistrationConfiguration` 后台重试注册 | nacos-client 2.2.0 在容器映射端口上的首次 gRPC 握手与 Spring Cloud 注册时机存在竞争，重试可避免中间件抖动放大为启动失败 |
 
 否决记录：共享单库多服务（边界失效）、单体应用（与甲方约定不符）、Seata AT（运维与性能成本）、服务间直连他库（破坏 D2）、RocketMQ 事件总线（首版否决：任务表 + XXL-Job 足够）。
 

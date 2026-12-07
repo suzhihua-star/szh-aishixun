@@ -50,6 +50,9 @@ if ($Nacos) {
   $env:NACOS_ENABLED = 'true'
   $env:NACOS_ADDR = '127.0.0.1:8848'
   $env:NACOS_GROUP = 'NJUIT_INDUSTRY'
+  $env:NACOS_USERNAME = 'nacos'
+  $env:NACOS_PASSWORD = 'nacos'
+  $env:NACOS_AUTH_ENABLE = 'true'
   Write-Host '      Nacos 就绪（group=NJUIT_INDUSTRY）'
 }
 
@@ -150,7 +153,7 @@ Write-Host ''
 Write-Host '================ 启动完成 ================'
 Write-Host "前端：   http://127.0.0.1:5173"
 Write-Host "网关：   http://localhost:$GatewayPort/actuator/health"
-if ($Nacos) { Write-Host "Nacos：  http://127.0.0.1:8848/nacos（standalone，无鉴权，group=NJUIT_INDUSTRY）" }
+if ($Nacos) { Write-Host "Nacos：  http://127.0.0.1:8848/nacos（standalone，鉴权 nacos/nacos，group=NJUIT_INDUSTRY）" }
 Write-Host '账号：   admin/admin123（系统管理员）、auditor/audit123（审计员）'
 Write-Host '         teacher/teach123（教师）、analyst/analyst123（数据分析员）'
 Write-Host '日志：   logs/*.out.log 与 logs/*.err.log'

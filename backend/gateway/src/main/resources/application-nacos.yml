@@ -1,5 +1,6 @@
 # Nacos 服务发现 profile：网关按服务名路由（lb://），不再依赖固定端口。
-# 启动方式：SPRING_PROFILES_ACTIVE=nacos，并设置 NACOS_ENABLED=true、NACOS_ADDR。
+# 启动方式：SPRING_PROFILES_ACTIVE=nacos，并设置 NACOS_ENABLED=true、NACOS_ADDR；
+# 开启鉴权时还需 NACOS_USERNAME / NACOS_PASSWORD。
 services:
   system-uri: ${SYSTEM_SERVICE_URI:lb://system-service}
   data-uri: ${DATA_SERVICE_URI:lb://data-service}
@@ -11,3 +12,8 @@ spring:
     nacos:
       discovery:
         enabled: ${NACOS_ENABLED:true}
+        server-addr: ${NACOS_ADDR:127.0.0.1:8848}
+        group: ${NACOS_GROUP:NJUIT_INDUSTRY}
+        username: ${NACOS_USERNAME:}
+        password: ${NACOS_PASSWORD:}
+        register-enabled: false

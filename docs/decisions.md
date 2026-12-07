@@ -79,4 +79,5 @@
 - **背景**：plan D2/D9 要求微服务化与单机 Compose，网关需要按服务名路由；repo1/repo2 的 Nacos 版本与本机网络不可直接复用。
 - **决策**：本机以 `nacos/nacos-server:v2.2.3` standalone 提供注册中心（`docker-compose.nacos.yml`），SCA 2021.0.5.0 + nacos-client 2.2.0 接入；group 固定 `NJUIT_INDUSTRY`；关闭 SCA 自动注册，由 `NacosSelfRegistrationConfiguration` 在启动后后台重试注册（30 次 × 2s）。
 - **后果**：服务不会因 Nacos 抖动而启动失败；未注册成功的服务仍可直连端口工作；网关 `lb://` 路由依赖注册结果。
+- **鉴权**：默认 `NACOS_AUTH_ENABLE=true`，token 与 identity 由环境变量覆盖；服务端只绑定 127.0.0.1，演示账号 nacos/nacos 仅用于本机。
 - **状态**：Accepted（2026-12-07，已验证四服务注册、网关 lb 路由与登录）。

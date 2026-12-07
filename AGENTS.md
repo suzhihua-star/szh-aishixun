@@ -88,5 +88,5 @@ deploy/              Docker Compose、Nginx 配置
 - 代码：common / gateway / system / data / ai / curriculum 六模块已可运行；后端 137 例（33 个测试类）、前端 37 例测试通过；`scripts/start-demo.ps1` 一键起 MySQL 容器、五个服务、Vite。
 - 本机演示端口：网关 18080（8080 被其他服务占用）、system 8081、data 8082、ai 8083、curriculum 8084、前端 5173；前端开发代理默认 `http://127.0.0.1:18080`（`.env.development`，可用 `VITE_PROXY_TARGET` 覆盖）。
 - 首期数据为智联招聘数据库 2024（13,464 行 × 19 列，2024-03-28～09-29），已全量入库为 13,380 条招聘需求 / 1,931 家企业 / 11,855 个岗位 / 270 个城市（batch IMP202612032004590001）；看板数字读自 `/api/v1/postings/overview`。预测按 1–2 年、不补造数据。
-- 服务发现（可选）：`scripts\start-demo.ps1 -Nacos` 启动 Nacos 2.2.3，四业务服务注册到 group `NJUIT_INDUSTRY`，网关用 `lb://` 路由；默认不带 `-Nacos` 时仍走 8081–8084 静态地址。
+- 服务发现（可选）：`scripts\start-demo.ps1 -Nacos` 启动 Nacos 2.2.3（默认开启鉴权，演示账号 nacos/nacos，仅绑定 127.0.0.1），四业务服务注册到 group `NJUIT_INDUSTRY`，网关用 `lb://` 路由；默认不带 `-Nacos` 时仍走 8081–8084 静态地址。
 - 待办：无（T001–T078 全部完成）；浏览器 E2E（`pnpm e2e`，系统 Edge）与发布门禁见 `docs/release-checklist.md`。

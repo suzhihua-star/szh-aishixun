@@ -47,3 +47,4 @@
 
 - [x] `scripts/start-demo.ps1 -Nacos` 启动 Nacos 2.2.3，四业务服务注册到 group `NJUIT_INDUSTRY`（2026-12-07 验证）
 - [x] 网关 `lb://` 路由经 5173/18080 登录成功，`/postings/overview`、`/courses` 返回 `code=0`
+- [x] Nacos 鉴权默认开启：未带 accessToken 的 `/nacos/v1/ns/service/list` 返回 403，登录 `nacos/nacos` 后可见 4 个服务（2026-12-07）
