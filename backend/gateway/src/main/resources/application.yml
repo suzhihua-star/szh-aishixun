@@ -4,6 +4,16 @@ server:
 spring:
   application:
     name: gateway
+  cloud:
+    nacos:
+      # 网关只需要发现别的服务，自己不必注册；NACOS_ENABLED=true 时才连 Nacos。
+      discovery:
+        enabled: ${NACOS_ENABLED:false}
+        register-enabled: ${NACOS_REGISTER_ENABLED:false}
+        server-addr: ${NACOS_ADDR:127.0.0.1:8848}
+        group: ${NACOS_GROUP:NJUIT_INDUSTRY}
+        username: ${NACOS_USERNAME:}
+        password: ${NACOS_PASSWORD:}
 
 services:
   system-uri: ${SYSTEM_SERVICE_URI:http://localhost:8081}

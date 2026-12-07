@@ -7,7 +7,8 @@ param(
   [int]$GatewayPort = 18080,
   [switch]$SkipBuild,
   [switch]$ResetDb,
-  [switch]$NoBrowser
+  [switch]$NoBrowser,
+  [switch]$Nacos
 )
 
 $ErrorActionPreference = 'Continue'
@@ -32,6 +33,25 @@ for ($i = 0; $i -lt 30; $i++) {
   Start-Sleep -Seconds 2
 }
 if (-not $mysqlReady) { throw 'MySQL 容器未就绪，请确认 Docker Desktop 已启动' }
+
+if ($Nacos) {
+  Write-Host '      启动 Nacos（deploy/docker-compose.nacos.yml，8848/9848）...'
+  docker-compose -f (Join-Path $root 'deploy\docker-compose.nacos.yml') up -d 2>&1 | Select-Object -Last 3
+  $nacosReady = $false
+  for ($i = 0; $i -lt 60; $i++) {
+    try {
+      $probe = Invoke-WebRequest -Uri 'http://127.0.0.1:8848/nacos/v1/console/health/readiness' -UseBasicParsing -TimeoutSec 2
+      if ($probe.StatusCode -eq 200) { $nacosReady = $true; break }
+    } catch {
+      Start-Sleep -Seconds 2
+    }
+  }
+  if (-not $nacosReady) { throw 'Nacos 未就绪，请查看 docker logs njuit-nacos' }
+  $env:NACOS_ENABLED = 'true'
+  $env:NACOS_ADDR = '127.0.0.1:8848'
+  $env:NACOS_GROUP = 'NJUIT_INDUSTRY'
+  Write-Host '      Nacos 就绪（group=NJUIT_INDUSTRY）'
+}
 
 if ($ResetDb) {
   Write-Host '      清空并重建四个库（-ResetDb）...'
@@ -77,6 +97,7 @@ foreach ($svc in $services) {
 $gatewayJar = Join-Path $backend 'gateway\target\gateway-0.1.0-SNAPSHOT.jar'
 $env:SERVER_PORT = "$GatewayPort"
 $env:JWT_SECRET = $jwtSecret
+if ($Nacos) { $env:SPRING_PROFILES_ACTIVE = 'nacos' }
 $gateway = Start-Process -FilePath $jre -ArgumentList @('-jar', $gatewayJar) -WorkingDirectory (Join-Path $backend 'gateway') `
     -RedirectStandardOutput (Join-Path $logs 'gateway.out.log') `
     -RedirectStandardError (Join-Path $logs 'gateway.err.log') -WindowStyle Hidden -PassThru
@@ -129,6 +150,7 @@ Write-Host ''
 Write-Host '================ 启动完成 ================'
 Write-Host "前端：   http://127.0.0.1:5173"
 Write-Host "网关：   http://localhost:$GatewayPort/actuator/health"
+if ($Nacos) { Write-Host "Nacos：  http://127.0.0.1:8848/nacos（standalone，无鉴权，group=NJUIT_INDUSTRY）" }
 Write-Host '账号：   admin/admin123（系统管理员）、auditor/audit123（审计员）'
 Write-Host '         teacher/teach123（教师）、analyst/analyst123（数据分析员）'
 Write-Host '日志：   logs/*.out.log 与 logs/*.err.log'

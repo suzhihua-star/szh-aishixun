@@ -42,3 +42,8 @@
 ## 5. 结论
 
 **可进入内部演示与评审**；正式验收前建议确认权限码后端接入范围（其余门禁与 E2E 均已通过）。
+
+## 12. Nacos 服务发现联调（可选部署）
+
+- [x] `scripts/start-demo.ps1 -Nacos` 启动 Nacos 2.2.3，四业务服务注册到 group `NJUIT_INDUSTRY`（2026-12-07 验证）
+- [x] 网关 `lb://` 路由经 5173/18080 登录成功，`/postings/overview`、`/courses` 返回 `code=0`

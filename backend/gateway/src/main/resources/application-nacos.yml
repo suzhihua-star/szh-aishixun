@@ -1,0 +1,13 @@
+# Nacos 服务发现 profile：网关按服务名路由（lb://），不再依赖固定端口。
+# 启动方式：SPRING_PROFILES_ACTIVE=nacos，并设置 NACOS_ENABLED=true、NACOS_ADDR。
+services:
+  system-uri: ${SYSTEM_SERVICE_URI:lb://system-service}
+  data-uri: ${DATA_SERVICE_URI:lb://data-service}
+  ai-uri: ${AI_SERVICE_URI:lb://ai-service}
+  curriculum-uri: ${CURRICULUM_SERVICE_URI:lb://curriculum-service}
+
+spring:
+  cloud:
+    nacos:
+      discovery:
+        enabled: ${NACOS_ENABLED:true}

@@ -4,6 +4,15 @@ server:
 spring:
   application:
     name: curriculum-service
+  cloud:
+    nacos:
+      discovery:
+        enabled: ${NACOS_ENABLED:false}
+        server-addr: ${NACOS_ADDR:127.0.0.1:8848}
+        group: ${NACOS_GROUP:NJUIT_INDUSTRY}
+        username: ${NACOS_USERNAME:}
+        password: ${NACOS_PASSWORD:}
+        register-enabled: false
   servlet:
     multipart:
       max-file-size: 5MB
@@ -32,3 +41,5 @@ management:
     web:
       exposure:
         include: health,info
+
+nacos-self-register: ${NACOS_ENABLED:false}

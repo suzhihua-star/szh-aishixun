@@ -25,6 +25,7 @@
 | D7 | 可观测 | TraceId 由 gateway 生成，Feign 透传；日志结构化 | 跨服务排障 |
 | D8 | 一致性 | 本地事务 + 状态机 + 幂等键 + 定时对账；不引入分布式事务框架 | 万级以内 2PC/Seata 成本大于收益 |
 | D9 | 部署形态 | 单机 Docker Compose：5 服务 + 1 个 MySQL（4 schema）+ Nacos + XXL-Job + Nginx；不分区、不上 ES/向量库 | 轻量、可复现，教学演示足够 |
+| D-11 | 服务发现 | Nacos 2.2.3 standalone（`-Nacos` 启动），SCA 2021.0.5.0 discovery，group `NJUIT_INDUSTRY`；网关路由 `lb://<service>`；关闭 SCA 自动注册，改由 common 的 `NacosSelfRegistrationConfiguration` 后台重试注册 | nacos-client 2.2.0 在容器映射端口上的首次 gRPC 握手与 Spring Cloud 注册时机存在竞争，重试可避免中间件抖动放大为启动失败 |
 
 否决记录：共享单库多服务（边界失效）、单体应用（与甲方约定不符）、Seata AT（运维与性能成本）、服务间直连他库（破坏 D2）、RocketMQ 事件总线（首版否决：任务表 + XXL-Job 足够）。
 
@@ -38,6 +39,7 @@
 | ai-service | 8083 | 抽取任务与结果、预测模型/快照/结果、预警、评估 | ai_db | 11–12、15–20 |
 | curriculum-service | 8084 | 课程、知识点、课程/技能映射、案例资源 | curriculum_db | 21–26 |
 
+- 服务发现（可选）：`scripts\start-demo.ps1 -Nacos` 启动 Nacos 2.2.3（8848/9848），五个服务注册到 group `NJUIT_INDUSTRY`；网关激活 `nacos` profile 后路由改用 `lb://system-service|data-service|ai-service|curriculum-service`。
 - 公共库 `backend/common`（不部署）：统一响应体、错误码、`CurrentUser`、`AuditClient`、`IdempotencyKey`、TraceId 拦截器。
 - 服务内分层：`interfaces`（web/internal）→ `application` → `domain`；`infrastructure` 实现端口并被 domain 依赖。
 - 调用矩阵：gateway → 全部（仅路由）；data → system（审计、复核单）；ai → data（岗位与技能只读）、system（审计）；curriculum → data（技能）、ai（预测）、system（审计）；system → 无业务依赖。

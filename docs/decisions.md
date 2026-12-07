@@ -73,3 +73,10 @@
 - **决策**：提示词只维护在 `docs/prompts/ai-business-prompts.md`（v1.0.0）；`extract_task` 记录 `prompt_version`/`input_hash`，`PromptRegistry` 按版本解析；回放接口只读保存的输入与输出，不重复调模型。
 - **后果**：改提示词意味着新版本与新任务，历史任务保持可解释。
 - **状态**：Accepted（T073/T074）
+
+## D-11 服务发现用 Nacos，注册失败不阻断启动
+
+- **背景**：plan D2/D9 要求微服务化与单机 Compose，网关需要按服务名路由；repo1/repo2 的 Nacos 版本与本机网络不可直接复用。
+- **决策**：本机以 `nacos/nacos-server:v2.2.3` standalone 提供注册中心（`docker-compose.nacos.yml`），SCA 2021.0.5.0 + nacos-client 2.2.0 接入；group 固定 `NJUIT_INDUSTRY`；关闭 SCA 自动注册，由 `NacosSelfRegistrationConfiguration` 在启动后后台重试注册（30 次 × 2s）。
+- **后果**：服务不会因 Nacos 抖动而启动失败；未注册成功的服务仍可直连端口工作；网关 `lb://` 路由依赖注册结果。
+- **状态**：Accepted（2026-12-07，已验证四服务注册、网关 lb 路由与登录）。
