@@ -84,15 +84,49 @@ public class ExtractTaskService {
     /** 原子领取一条排队任务；没有可领取任务时返回 null。 */
     @Transactional
     public Long claimNext() {
+        return claimNext("worker-" + java.util.UUID.randomUUID().toString().substring(0, 8), 300);
+    }
+
+    /**
+     * 带租约的领取（D-09）：QUEUED 或租约已过期的 RUNNING 都可被领取；
+     * 只有条件更新成功的 Worker 才持有任务。
+     */
+    @Transactional
+    public Long claimNext(String workerId, int leaseSeconds) {
         List<Long> candidates = jdbcTemplate.queryForList(
-                "SELECT id FROM extract_task WHERE status = 'QUEUED' ORDER BY id LIMIT 1", Long.class);
+                "SELECT id FROM extract_task WHERE status = 'QUEUED'"
+                        + " OR (status = 'RUNNING' AND lease_until IS NOT NULL AND lease_until < NOW(3))"
+                        + " ORDER BY id LIMIT 1", Long.class);
         if (candidates.isEmpty()) {
             return null;
         }
         Long taskId = candidates.get(0);
         int updated = jdbcTemplate.update("UPDATE extract_task SET status = 'RUNNING',"
-                + " started_at = CURRENT_TIMESTAMP(3) WHERE id = ? AND status = 'QUEUED'", taskId);
+                + " started_at = COALESCE(started_at, CURRENT_TIMESTAMP(3)),"
+                + " worker_id = ?, heartbeat_at = CURRENT_TIMESTAMP(3),"
+                + " lease_until = DATE_ADD(CURRENT_TIMESTAMP(3), INTERVAL ? SECOND)"
+                + " WHERE id = ? AND (status = 'QUEUED'"
+                + " OR (status = 'RUNNING' AND lease_until IS NOT NULL AND lease_until < NOW(3)))",
+                workerId, Integer.valueOf(leaseSeconds), taskId);
         return updated == 1 ? taskId : null;
+    }
+
+    /** 心跳续租；返回 false 表示租约已丢失（应停止处理并重新排队）。 */
+    @Transactional
+    public boolean heartbeat(long taskId, String workerId, int leaseSeconds) {
+        int updated = jdbcTemplate.update("UPDATE extract_task SET heartbeat_at = CURRENT_TIMESTAMP(3),"
+                + " lease_until = DATE_ADD(CURRENT_TIMESTAMP(3), INTERVAL ? SECOND)"
+                + " WHERE id = ? AND worker_id = ? AND status = 'RUNNING'",
+                Integer.valueOf(leaseSeconds), Long.valueOf(taskId), workerId);
+        return updated == 1;
+    }
+
+    /** 回收过期租约，把任务退回队列并累加失败次数。 */
+    @Transactional
+    public int reclaimExpired() {
+        return jdbcTemplate.update("UPDATE extract_task SET status = 'QUEUED', worker_id = NULL,"
+                + " lease_until = NULL, failed_count = failed_count + 1"
+                + " WHERE status = 'RUNNING' AND lease_until IS NOT NULL AND lease_until < NOW(3)");
     }
 
     /**
@@ -177,7 +211,8 @@ public class ExtractTaskService {
     @Transactional
     public void finish(long taskId, int processed, int failed) {
         int updated = jdbcTemplate.update("UPDATE extract_task SET status = 'SUCCEEDED',"
-                        + " processed_count = ?, failed_count = ?, finished_at = CURRENT_TIMESTAMP(3)"
+                        + " processed_count = ?, failed_count = ?, finished_at = CURRENT_TIMESTAMP(3),"
+                        + " worker_id = NULL, lease_until = NULL, heartbeat_at = NULL"
                         + " WHERE id = ? AND status = 'RUNNING'",
                 Integer.valueOf(processed), Integer.valueOf(failed), Long.valueOf(taskId));
         if (updated != 1) {

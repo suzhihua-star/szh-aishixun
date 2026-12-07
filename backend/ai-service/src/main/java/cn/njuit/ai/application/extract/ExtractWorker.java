@@ -26,6 +26,9 @@ public class ExtractWorker {
 
     private static final Logger log = LoggerFactory.getLogger(ExtractWorker.class);
 
+    /** 单实例 Worker 标识；多实例部署时由配置注入（D-09）。 */
+    private final String workerId = "worker-" + java.util.UUID.randomUUID().toString().substring(0, 8);
+
     private final ExtractTaskService taskService;
     private final AiGateway aiGateway;
     private final JdbcTemplate jdbcTemplate;
@@ -43,7 +46,7 @@ public class ExtractWorker {
      * 处理一条排队任务；没有可领取任务时返回 false。
      */
     public boolean runOnce() {
-        Long taskId = taskService.claimNext();
+        Long taskId = taskService.claimNext(workerId, 300);
         if (taskId == null) {
             return false;
         }
@@ -57,6 +60,11 @@ public class ExtractWorker {
         int failed = 0;
         try {
             for (Long jobId : jobIds) {
+                // 每个岗位处理前续租；续租失败说明租约已被回收，立即停止以免重复写入
+                if (!taskService.heartbeat(taskId.longValue(), workerId, 300)) {
+                    log.warn("租约已丢失，停止处理 taskId={} worker={}", taskId, workerId);
+                    return false;
+                }
                 String text = jobText(jobId.longValue());
                 if (text == null || text.trim().isEmpty()) {
                     failed++;
@@ -78,7 +86,8 @@ public class ExtractWorker {
         } catch (AiGateway.GatewayUnavailableException ex) {
             log.warn("抽取网关不可用，任务退回队列 taskId={} traceId={}：{}", taskId, TraceId.current(), ex.getMessage());
             jdbcTemplate.update("UPDATE extract_task SET status = 'QUEUED', error_message = ?,"
-                            + " failed_count = failed_count + 1, started_at = NULL WHERE id = ?",
+                            + " failed_count = failed_count + 1, started_at = NULL,"
+                            + " worker_id = NULL, lease_until = NULL, heartbeat_at = NULL WHERE id = ?",
                     truncate(ex.getMessage()), taskId);
             return false;
         }

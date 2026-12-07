@@ -1,0 +1,75 @@
+# 决策记录（ADR）
+
+> 记录「当时为什么这么定」，而不是代码在做什么。每条含：背景、决策、后果、状态。
+> 状态：`Accepted`（生效）、`Superseded`（被后续替代）、`Proposed`（待批）。
+> 新增决策请追加编号，不改旧条目；推翻时把旧条目状态改为 `Superseded` 并注明被哪条替代。
+
+## D-01 微服务拆分与每服务独占 schema
+
+- **背景**：首版数据量约 1.3 万条，单体也能跑；但课程、系统、抽取、预测的变更节奏不同，且甲方要求「可独立部署的 AI 能力」。
+- **决策**：5 个部署单元（gateway / system / data / ai / curriculum），4 个 schema；禁止跨 schema 物理外键与跨库 JOIN，跨服务只走 REST 与逻辑引用。
+- **后果**：本地需 5 个进程与 4 个库；换来服务边界清晰、故障隔离。代价是联调与迁移变复杂（见 D-02）。
+- **状态**：Accepted（plan.md §2）
+
+## D-02 Java 8 与依赖基线固定在 Boot 2.7.18
+
+- **背景**：校内环境以 Java 8 为主，甲方任务书亦写 Java 8；本机只有 JDK 21 编译器与 JRE 8 运行时。
+- **决策**：`maven.compiler.release=8`，Boot 2.7.18 + Spring Cloud 2021.0.8 + SCA 2021.0.5.0；禁用 records/var/文本块/`List.of` 等 9+ 语法。构建用 JDK 21 编译、JRE 8 运行。
+- **后果**：E2E 与单测里不能使用 `List.of`/`Path.of`；换 JDK 17 需要成体系升级（Superseded 时另立决策）。
+- **状态**：Accepted（constitution.md）
+
+## D-03 导入幂等以「来源 + 文件指纹」为键（INV-08）
+
+- **背景**：同一份招聘数据重复上传会导致重复统计；早期靠人工核对。
+- **决策**：`import_batch` 上建 `uk_batch_source_hash(source_id, file_hash)`；重复命中直接返回既有批次并附说明，不报错。前端指纹用 `client-文件名-行数`，因此 E2E 必须每次换文件名。
+- **后果**：覆盖导入不再等同「重复导入」，必须走复核链路（D-06）；指纹不覆盖内容轻微变化的场景，那时按新批次处理。
+- **状态**：Accepted（V2 迁移、T067/T068）
+
+## D-04 登录用无状态 JWT，角色由网关透传
+
+- **背景**：5 个服务若各自解析 token，密钥与规则容易漂移。
+- **决策**：网关校验 HS256 并剥离客户端伪造的 `X-User-Id`/`X-User-Roles`，按 claims 重写后透传；服务端保留二次权限校验，不信任网关头。
+- **后果**：密钥必须一致（`JWT_SECRET` 缺失会导致 401 且难排查，本轮踩过）；token 过期与权限变更的实时性依赖 5 分钟缓存（D-08 相关）。
+- **状态**：Accepted（gateway JwtAuthFilter、system AuthorizationService）
+
+## D-05 审计写入失败即阻断主操作（fail-closed）
+
+- **背景**：审计是合规底线，丢一条日志比少做一次操作更严重。
+- **决策**：审计用 REQUIRES_NEW 独立事务；写失败抛 `AUDIT_UNAVAILABLE`（503），主操作回滚；`audit_log` 由触发器禁止 UPDATE/DELETE。
+- **后果**：审计库故障会让业务暂时不可用，这是有意为之；`docs/ops/audit-fail-closed.md` 给了处置步骤。
+- **状态**：Accepted（T043/T044、T060）
+
+## D-06 覆盖导入两段式：暂存 → 安全管理员复核 → 生效
+
+- **背景**：覆盖会改历史数据，单人操作风险高（AC-25/INV-10）。
+- **决策**：命中既有 dedupe_key 的批次不直接写入，先落 `import_overwrite_staging`（PENDING），批次置 REVIEWING；复核通过后由 data-service 应用并留版本，驳回则整批 REJECTED，原数据不动。
+- **后果**：覆盖导入多一次人工；`review_request` 与暂存表需成对清理；自审被策略层拒绝（T071）。
+- **状态**：Accepted（T071/T072）
+
+## D-07 预测输出「数值 + 区间 + 方法 + 快照」，并支持复算
+
+- **背景**：预测样本少（36 期封顶），单点数值容易被误读（INV-03/RSK-04）。
+- **决策**：发布时固化输入序列物理副本与快照摘要，输出 OLS 点估计 + 残差 1.96σ 区间；样本 <30 拒绝发布；复算只读快照，结果落在区间内。
+- **后果**：库体积随预测次数增长；区间在极小样本下会偏窄，文案必须标注「仅供参考」。
+- **状态**：Accepted（T033/T034）
+
+## D-08 开发期前端直连网关并启用 CORS
+
+- **背景**：Node 24 下 Vite 代理转发网关时报 `Parse Error: Data after Connection: close`，改 keep-alive/close 均无效；服务端直连 200，说明问题在代理层。
+- **决策**：开发期 `VITE_API_BASE_URL=http://127.0.0.1:18080/api/v1` 直连，网关加 `CorsWebFilter`（允许本机任意端口、暴露 `X-Trace-Id`）；Vite 代理保留但置 `Connection: close` 作为兜底。
+- **后果**：生产需由 Nginx 同源或网关 CORS 收口；本地换端口无需改代码。代价是前端多一个跨域预检。
+- **状态**：Accepted（4c073d3）
+
+## D-09 抽取任务采用租约（lease）而非简单抢占
+
+- **背景**：首版 `claimNext` 用 `UPDATE ... WHERE status='QUEUED'` 抢占，Worker 崩溃后任务永远 RUNNING；重启或双实例时无法回收。
+- **决策**：`extract_task` 增 `lease_until`/`heartbeat_at`/`worker_id`（V7 迁移）；领取即写租约（默认 5 分钟），Worker 心跳续租；租约过期由回收接口重新置 QUEUED 并累加 `failed_count`。
+- **后果**：多一个心跳调用；时钟偏差会导致误回收，约定以数据库时间为准（`NOW()`）。
+- **状态**：Accepted（T079）
+
+## D-10 提示词作为受版本管理的资产，调用可回放
+
+- **背景**：AI 抽取结果要能回答「当时用的是哪版提示词、哪个模型」（AC-26）。
+- **决策**：提示词只维护在 `docs/prompts/ai-business-prompts.md`（v1.0.0）；`extract_task` 记录 `prompt_version`/`input_hash`，`PromptRegistry` 按版本解析；回放接口只读保存的输入与输出，不重复调模型。
+- **后果**：改提示词意味着新版本与新任务，历史任务保持可解释。
+- **状态**：Accepted（T073/T074）
