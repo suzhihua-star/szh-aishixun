@@ -27,4 +27,7 @@ public interface CaseMapper {
     List<CaseRow> findByKp(@Param("kpId") Long kpId);
 
     List<CaseRow> findByCourse(@Param("courseId") Long courseId);
+
+    /** 无筛选条件时的浏览列表（案例资源页首屏）。 */
+    List<CaseRow> findAll(@Param("limit") int limit);
 }

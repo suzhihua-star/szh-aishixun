@@ -6,9 +6,11 @@ import { useCurriculumStore } from '../stores/curriculum'
 
 const store = useCurriculumStore()
 const route = useRoute()
-const { courses, courseId, cases, kpFilter, searching, uploading, error, notice } = storeToRefs(store)
+const { courses, cases, kpFilter, searching, uploading, error, notice } = storeToRefs(store)
 
 const fileInput = ref<HTMLInputElement | null>(null)
+// 案例页的课程筛选独立于课程覆盖页：默认「全部课程」，避免首屏被默认课程过滤掉。
+const caseCourse = ref<number | null>(null)
 const resourceCode = ref('')
 const title = ref('')
 const kpIdsText = ref('')
@@ -19,7 +21,7 @@ onMounted(async () => {
   if (queryKp) {
     kpFilter.value = queryKp
   }
-  await store.searchCases({ kpId: kpFilter.value ?? undefined, courseId: courseId.value ?? undefined })
+  await store.searchCases({ kpId: kpFilter.value ?? undefined })
 })
 
 watch(
@@ -70,7 +72,7 @@ async function submitUpload(): Promise<void> {
 async function search(): Promise<void> {
   await store.searchCases({
     kpId: kpFilter.value ?? undefined,
-    courseId: courseId.value ?? undefined
+    courseId: caseCourse.value ?? undefined
   })
 }
 </script>
@@ -90,7 +92,7 @@ async function search(): Promise<void> {
         </label>
         <label class="field-inline">
           课程
-          <select v-model.number="courseId">
+          <select v-model.number="caseCourse">
             <option :value="null">全部课程</option>
             <option v-for="course in courses" :key="course.id" :value="course.id">
               {{ course.courseCode }} · {{ course.courseName }}

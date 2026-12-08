@@ -63,4 +63,8 @@
         WHERE ck.course_id = #{courseId}
         ORDER BY cr.id
     </select>
+
+    <select id="findAll" resultType="cn.njuit.curriculum.persistence.CaseRow">
+        SELECT <include refid="columns"/> FROM case_resource ORDER BY id DESC LIMIT #{limit}
+    </select>
 </mapper>

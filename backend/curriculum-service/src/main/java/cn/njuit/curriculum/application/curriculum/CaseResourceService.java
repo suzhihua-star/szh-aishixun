@@ -91,7 +91,8 @@ public class CaseResourceService {
         } else if (courseId != null) {
             rows = caseMapper.findByCourse(courseId);
         } else {
-            throw new IllegalArgumentException("必须提供 kpId 或 courseId");
+            // 案例资源页首屏：未选知识点/课程时浏览全部（上限 200，避免一次拉空全表）。
+            rows = caseMapper.findAll(200);
         }
         List<CaseView> views = new ArrayList<>();
         for (CaseRow row : rows) {
