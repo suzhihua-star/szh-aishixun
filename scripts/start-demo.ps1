@@ -21,6 +21,14 @@ $mvn = 'C:\Users\suzhihua1\tools\apache-maven-3.9.9\bin\mvn.cmd'
 $env:JAVA_HOME = 'C:\Program Files\Java\jdk-21.0.12.1'
 $jwtSecret = 'industry-platform-local-dev-secret-2026'
 
+# AI：只有设置了 MIMO_API_KEY 才切到真实模型；未设置时 ai-service 用 stub（不联网）。
+if ($env:MIMO_API_KEY) {
+  $env:AI_PROVIDER = 'mimo'
+  if (-not $env:MIMO_MODEL) { $env:MIMO_MODEL = 'mimo-v2.6-flash' }
+} else {
+  $env:AI_PROVIDER = 'stub'
+}
+
 if (-not (Test-Path $logs)) { New-Item -ItemType Directory -Path $logs | Out-Null }
 Set-Location $root
 

@@ -87,6 +87,20 @@ export const useSkillStore = defineStore('skill', {
         await post(`/skills/${id}/aliases`, { aliasName, aliasType })
       })
     },
+    async runExtract(limit: number): Promise<Record<string, unknown> | null> {
+      this.saving = true
+      this.error = null
+      try {
+        const result = await post<Record<string, unknown>>(`/extract/run?limit=${limit}`, {})
+        await this.fetchPending()
+        return result
+      } catch (err) {
+        this.error = err instanceof ApiError ? err.message : 'AI 抽取失败'
+        return null
+      } finally {
+        this.saving = false
+      }
+    },
     async runChange(action: () => Promise<void>): Promise<boolean> {
       this.saving = true
       this.error = null

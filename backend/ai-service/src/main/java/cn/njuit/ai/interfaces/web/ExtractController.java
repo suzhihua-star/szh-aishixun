@@ -1,6 +1,7 @@
 package cn.njuit.ai.interfaces.web;
 
 import cn.njuit.common.web.ApiResponse;
+import cn.njuit.ai.application.extract.ExtractRunService;
 import cn.njuit.ai.application.extract.ExtractTaskService;
 import cn.njuit.ai.application.extract.PendingResultRow;
 import cn.njuit.ai.application.extract.ReviewService;
@@ -27,10 +28,23 @@ public class ExtractController {
 
     private final ExtractTaskService extractTaskService;
     private final ReviewService reviewService;
+    private final ExtractRunService extractRunService;
 
-    public ExtractController(ExtractTaskService extractTaskService, ReviewService reviewService) {
+    public ExtractController(ExtractTaskService extractTaskService, ReviewService reviewService,
+                             ExtractRunService extractRunService) {
         this.extractTaskService = extractTaskService;
         this.reviewService = reviewService;
+        this.extractRunService = extractRunService;
+    }
+
+    /**
+     * 按需跑一次 AI 抽取（页面「AI 抽取」按钮）：选尚无结果的岗位 → 入队 → 同步处理。
+     */
+    @PostMapping("/run")
+    public ApiResponse<java.util.Map<String, Object>> run(
+            @RequestParam(value = "limit", defaultValue = "5") int limit,
+            @RequestHeader(value = "X-User-Id", defaultValue = "0") long operatorId) {
+        return ApiResponse.ok(extractRunService.run(limit, operatorId));
     }
 
     /** 入队一次抽取。 */

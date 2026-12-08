@@ -9,8 +9,20 @@
     <div class="card">
       <div class="section-head">
         <h3>待复核抽取结果（{{ store.pending.length }}）</h3>
-        <span class="muted">关键字段逐条复核，通过后写入统计可用标记</span>
+        <div class="row-actions">
+          <select v-model.number="extractLimit" class="input" :disabled="extracting">
+            <option :value="5">5 个岗位</option>
+            <option :value="10">10 个岗位</option>
+            <option :value="20">20 个岗位</option>
+          </select>
+          <button class="button" :disabled="extracting || store.saving" @click="runExtract">
+            {{ extracting ? 'AI 抽取中…' : 'AI 抽取' }}
+          </button>
+        </div>
       </div>
+      <p class="muted">
+        调用 MiMo 从岗位描述中抽取技能候选；结果按关键字段入库，必须人工复核后才进入统计（INV-04）。
+      </p>
       <p v-if="store.loading" class="muted">加载中…</p>
       <EmptyState
         v-else-if="store.pending.length === 0"
@@ -111,6 +123,23 @@ const store = useSkillStore()
 const toast = useToast()
 const keyword = ref('')
 const status = ref('')
+const extractLimit = ref(5)
+const extracting = ref(false)
+
+/**
+ * 触发一次 AI 抽取：后端挑选尚无结果的岗位，调 MiMo 抽取后写入 PENDING 复核队列。
+ * 没有配置 MIMO_API_KEY 时后端返回「AI 服务不可用」，这里按普通错误提示。
+ */
+async function runExtract(): Promise<void> {
+  extracting.value = true
+  const result = await store.runExtract(extractLimit.value)
+  extracting.value = false
+  if (result) {
+    toast.push(`AI 抽取完成：处理 ${result.processed ?? 0} 个岗位，待复核 ${result.pending ?? 0} 条`, 'success')
+  } else {
+    toast.push(store.error ?? 'AI 抽取失败，请确认已配置 MIMO_API_KEY', 'error')
+  }
+}
 
 const dialog = reactive<{ open: boolean; mode: 'rename' | 'alias' | 'merge'; skill: SkillView | null }>({
   open: false,
@@ -168,3 +197,16 @@ async function onSubmit(payload: { mode: 'rename' | 'alias' | 'merge'; value: st
   }
 }
 </script>
+
+<style scoped>
+.section-head .row-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+.row-actions .input {
+  width: auto;
+  min-width: 120px;
+}
+</style>

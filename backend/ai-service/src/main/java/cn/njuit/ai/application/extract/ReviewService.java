@@ -16,9 +16,14 @@ import java.util.Map;
 public class ReviewService {
 
     private final JdbcTemplate jdbcTemplate;
+    /** job_skill 属于 data_db；测试同库时前缀为空。 */
+    private final String dataPrefix;
 
-    public ReviewService(JdbcTemplate jdbcTemplate) {
+    public ReviewService(JdbcTemplate jdbcTemplate,
+            @org.springframework.beans.factory.annotation.Value("${app.db.data-schema:data_db}") String dataSchema) {
         this.jdbcTemplate = jdbcTemplate;
+        String schema = dataSchema == null ? "" : dataSchema.trim();
+        this.dataPrefix = schema.isEmpty() ? "" : schema + ".";
     }
 
     /** 复核通过：结果与 job_skill 同时置 APPROVED，stat_eligible 随生成列翻转。 */
@@ -62,7 +67,7 @@ public class ReviewService {
         if (jobId == null || skillId == null) {
             return;
         }
-        jdbcTemplate.update("UPDATE job_skill SET review_status = ?, reviewed_by = ?,"
+        jdbcTemplate.update("UPDATE " + dataPrefix + "job_skill SET review_status = ?, reviewed_by = ?,"
                         + " reviewed_at = CURRENT_TIMESTAMP(3) WHERE job_id = ? AND skill_id = ? AND posting_id <=> ?",
                 reviewStatus, Long.valueOf(reviewerId), jobId, skillId, postingId);
     }

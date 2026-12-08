@@ -49,6 +49,7 @@ class ExtractReviewTest {
     static void datasource(DynamicPropertyRegistry registry) {
         // 关闭 Boot 自带的 Flyway，改由 @BeforeEach 手动把 data-service + ai-service 迁移到同一 schema
         registry.add("spring.flyway.enabled", () -> "false");
+        registry.add("app.db.data-schema", () -> "");
         registry.add("spring.datasource.url", MYSQL::getJdbcUrl);
         registry.add("spring.datasource.username", MYSQL::getUsername);
         registry.add("spring.datasource.password", MYSQL::getPassword);

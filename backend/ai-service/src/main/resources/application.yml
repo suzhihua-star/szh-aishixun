@@ -35,6 +35,12 @@ management:
 
 nacos-self-register: ${NACOS_ENABLED:false}
 
+# 跨服务数据引用：抽取需要读取 data_db 的岗位/技能，写入 data_db.job_skill。
+# 测试把两套迁移放在同一 schema，因此允许置空前缀。
+app:
+  db:
+    data-schema: ${DATA_DB_SCHEMA:data_db}
+
 # AI 网关提供方：stub=本地 HTTP 桩（默认），mimo=小米 MiMo 开放平台
 ai:
   gateway:

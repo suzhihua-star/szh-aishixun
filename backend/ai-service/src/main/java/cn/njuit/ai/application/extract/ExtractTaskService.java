@@ -6,6 +6,7 @@ import cn.njuit.ai.domain.extract.ExtractionReviewStatus;
 import cn.njuit.ai.domain.extract.RiskLevel;
 import cn.njuit.ai.infrastructure.prompt.PromptRegistry;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
@@ -41,12 +42,17 @@ public class ExtractTaskService {
     private final JdbcTemplate jdbcTemplate;
     private final ObjectMapper objectMapper;
     private final PromptRegistry promptRegistry;
+    /** job_skill 属于 data_db（db-design §4.1）；测试同库时前缀为空。 */
+    private final String dataPrefix;
     private final EligibilityPolicy eligibilityPolicy = new EligibilityPolicy(AUTO_APPROVE_THRESHOLD);
 
-    public ExtractTaskService(JdbcTemplate jdbcTemplate, ObjectMapper objectMapper, PromptRegistry promptRegistry) {
+    public ExtractTaskService(JdbcTemplate jdbcTemplate, ObjectMapper objectMapper, PromptRegistry promptRegistry,
+            @Value("${app.db.data-schema:data_db}") String dataSchema) {
         this.jdbcTemplate = jdbcTemplate;
         this.objectMapper = objectMapper;
         this.promptRegistry = promptRegistry;
+        String schema = dataSchema == null ? "" : dataSchema.trim();
+        this.dataPrefix = schema.isEmpty() ? "" : schema + ".";
     }
 
     /** 入队一次抽取，target_scope 记录本次覆盖的岗位范围。 */
@@ -223,16 +229,16 @@ public class ExtractTaskService {
     private void upsertJobSkill(long jobId, long skillId, Long postingId, ExtractionReviewStatus reviewStatus,
                                 Double confidence, RiskLevel risk, String modelVersion) {
         Integer existing = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM job_skill WHERE job_id = ? AND skill_id = ? AND posting_id <=> ?",
+                "SELECT COUNT(*) FROM " + dataPrefix + "job_skill WHERE job_id = ? AND skill_id = ? AND posting_id <=> ?",
                 Integer.class, Long.valueOf(jobId), Long.valueOf(skillId), postingId);
         if (existing != null && existing.intValue() > 0) {
-            jdbcTemplate.update("UPDATE job_skill SET review_status = ?, confidence = ?,"
+            jdbcTemplate.update("UPDATE " + dataPrefix + "job_skill SET review_status = ?, confidence = ?,"
                             + " model_version = ?, field_risk = ? WHERE job_id = ? AND skill_id = ? AND posting_id <=> ?",
                     reviewStatus.name(), confidence, modelVersion, risk.name(),
                     Long.valueOf(jobId), Long.valueOf(skillId), postingId);
             return;
         }
-        jdbcTemplate.update("INSERT INTO job_skill (job_id, skill_id, posting_id, extract_source,"
+        jdbcTemplate.update("INSERT INTO " + dataPrefix + "job_skill (job_id, skill_id, posting_id, extract_source,"
                         + " confidence, model_version, field_risk, review_status)"
                         + " VALUES (?, ?, ?, 'AI', ?, ?, ?, ?)",
                 Long.valueOf(jobId), Long.valueOf(skillId), postingId, confidence, modelVersion,

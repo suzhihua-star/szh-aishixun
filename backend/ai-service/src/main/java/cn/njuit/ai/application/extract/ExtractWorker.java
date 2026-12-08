@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
@@ -33,13 +34,18 @@ public class ExtractWorker {
     private final AiGateway aiGateway;
     private final JdbcTemplate jdbcTemplate;
     private final ObjectMapper objectMapper;
+    /** job/skill 属于 data_db；测试同库时前缀为空。 */
+    private final String dataPrefix;
 
     public ExtractWorker(ExtractTaskService taskService, AiGateway aiGateway,
-                         JdbcTemplate jdbcTemplate, ObjectMapper objectMapper) {
+                         JdbcTemplate jdbcTemplate, ObjectMapper objectMapper,
+                         @org.springframework.beans.factory.annotation.Value("${app.db.data-schema:data_db}") String dataSchema) {
         this.taskService = taskService;
         this.aiGateway = aiGateway;
         this.jdbcTemplate = jdbcTemplate;
         this.objectMapper = objectMapper;
+        String schema = dataSchema == null ? "" : dataSchema.trim();
+        this.dataPrefix = schema.isEmpty() ? "" : schema + ".";
     }
 
     /**
@@ -85,11 +91,14 @@ public class ExtractWorker {
             return true;
         } catch (AiGateway.GatewayUnavailableException ex) {
             log.warn("抽取网关不可用，任务退回队列 taskId={} traceId={}：{}", taskId, TraceId.current(), ex.getMessage());
-            jdbcTemplate.update("UPDATE extract_task SET status = 'QUEUED', error_message = ?,"
-                            + " failed_count = failed_count + 1, started_at = NULL,"
+            // 网关未配置/不可达通常不是瞬时故障：连续 3 次失败直接置 FAILED，避免长期占住队首
+            // 让后续任务永远领不到（runOnce 以「队首任务处理失败」返回 false）。
+            jdbcTemplate.update("UPDATE extract_task SET status = CASE WHEN failed_count + 1 >= 3 THEN 'FAILED' ELSE 'QUEUED' END,"
+                            + " error_message = ?, failed_count = failed_count + 1, started_at = NULL,"
                             + " worker_id = NULL, lease_until = NULL, heartbeat_at = NULL WHERE id = ?",
                     truncate(ex.getMessage()), taskId);
-            return false;
+            // 已经领取并处理过任务：返回 true 让调用方继续领取下一条（否则队首失败会饿死后续任务）。
+            return true;
         }
     }
 
@@ -115,18 +124,18 @@ public class ExtractWorker {
      */
     private String jobText(long jobId) {
         List<String> rows = jdbcTemplate.queryForList(
-                "SELECT description FROM job WHERE id = ?", String.class, Long.valueOf(jobId));
+                "SELECT description FROM " + dataPrefix + "job WHERE id = ?", String.class, Long.valueOf(jobId));
         if (!rows.isEmpty() && rows.get(0) != null && !rows.get(0).trim().isEmpty()) {
             return rows.get(0);
         }
         List<String> names = jdbcTemplate.queryForList(
-                "SELECT job_name FROM job WHERE id = ?", String.class, Long.valueOf(jobId));
+                "SELECT job_name FROM " + dataPrefix + "job WHERE id = ?", String.class, Long.valueOf(jobId));
         return names.isEmpty() ? null : names.get(0);
     }
 
     private Long findSkillId(String name) {
         List<Long> ids = jdbcTemplate.queryForList(
-                "SELECT id FROM skill WHERE skill_name = ? AND status = 'ACTIVE' LIMIT 1", Long.class, name);
+                "SELECT id FROM " + dataPrefix + "skill WHERE skill_name = ? AND status = 'ACTIVE' LIMIT 1", Long.class, name);
         return ids.isEmpty() ? null : ids.get(0);
     }
 

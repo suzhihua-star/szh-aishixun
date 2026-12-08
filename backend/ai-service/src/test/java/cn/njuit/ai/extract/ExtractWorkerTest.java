@@ -52,6 +52,7 @@ class ExtractWorkerTest {
     @DynamicPropertySource
     static void datasource(DynamicPropertyRegistry registry) {
         registry.add("spring.flyway.enabled", () -> "false");
+        registry.add("app.db.data-schema", () -> "");
         registry.add("spring.datasource.url", MYSQL::getJdbcUrl);
         registry.add("spring.datasource.username", MYSQL::getUsername);
         registry.add("spring.datasource.password", MYSQL::getPassword);
@@ -114,7 +115,9 @@ class ExtractWorkerTest {
         long jobId = seedJobWithPosting("熟悉 Java");
         long taskId = extractTaskService.enqueue(Arrays.asList(Long.valueOf(jobId)), "extract-v1", 1L);
 
-        assertFalse(extractWorker.runOnce());
+        // 已领取并处理过任务（失败也算处理过）：返回 true 让调用方继续领取下一条，
+        // 否则队首失败会饿死后续任务；单次失败仍退回 QUEUED 重试。
+        assertTrue(extractWorker.runOnce());
 
         Map<String, Object> task = jdbc.queryForMap(
                 "SELECT status, failed_count, error_message FROM extract_task WHERE id = ?", taskId);
@@ -132,10 +135,28 @@ class ExtractWorkerTest {
         long jobId = seedJobWithPosting("熟悉 Java");
         long taskId = extractTaskService.enqueue(Arrays.asList(Long.valueOf(jobId)), "extract-v1", 1L);
 
-        assertFalse(extractWorker.runOnce());
+        assertTrue(extractWorker.runOnce());
         assertEquals("QUEUED", jdbc.queryForObject(
                 "SELECT status FROM extract_task WHERE id = ?", String.class, taskId));
         assertEquals(Integer.valueOf(0), jdbc.queryForObject("SELECT COUNT(*) FROM job_skill", Integer.class));
+    }
+
+    @Test
+    void threeGatewayFailuresMarkTaskFailed() {
+        StubGateway.MODE = StubGateway.Mode.TIMEOUT;
+        long jobId = seedJobWithPosting("熟悉 Java");
+        long taskId = extractTaskService.enqueue(Arrays.asList(Long.valueOf(jobId)), "extract-v1", 1L);
+
+        extractWorker.runOnce();
+        extractWorker.runOnce();
+        extractWorker.runOnce();
+
+        Map<String, Object> task = jdbc.queryForMap(
+                "SELECT status, failed_count, error_message FROM extract_task WHERE id = ?", taskId);
+        assertEquals("FAILED", task.get("status"), "连续失败 3 次后置 FAILED，避免长期占住队首");
+        assertEquals(Integer.valueOf(3), ((Number) task.get("failed_count")).intValue());
+        assertNotNull(task.get("error_message"));
+        assertEquals(Integer.valueOf(0), jdbc.queryForObject("SELECT COUNT(*) FROM extract_result", Integer.class));
     }
 
     // ---- helpers ----

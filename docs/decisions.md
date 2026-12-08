@@ -88,3 +88,10 @@
 - **决策**：统一 OpenAI 兼容网关，`ai.gateway.provider=mimo` 时启用 `MimoAiGatewayAdapter`（`api-key` 头、`response_format=json_object`、429/5xx 重试一次、丢弃原文中不存在的 evidence）；存量 13,380 条岗位走 Batch API，语义等价 `/v1/chat/completions`，Batch 五折且在云端调度，本机只需提交与取回；回写结果一律 `review_status='PENDING'`、`field_risk='KEY'`，走人工复核后再进统计（INV-04）。
 - **后果**：密钥只从环境变量读（不入库、不进日志）；Batch 失败不阻断实时路径；提示词版本与输入指纹随结果落库（AC-26）。
 - **状态**：Accepted（2026-12-08，适配器单测 4/4、Batch 导出/提交/取回/回写脚本完成并做了本地 dry-run 与合成回写验证）。
+
+## D-13 技能复核页「按需 AI 抽取」与网关失败语义
+
+- **背景**：抽取 Worker 只有定时/接口触发，页面无法自证 AI 链路；旧实现网关不可用时返回 200 + QUEUED，前端只看到模糊结果，且队首失败会饿死后续任务。
+- **决策**：新增 `POST /api/v1/extract/run?limit=1..50`，同步跑完本次任务并返回 taskId/processed/pending；网关不可用时同一任务连续失败 3 次置 `FAILED`，未满 3 次退回 `QUEUED` 并写 `error_message`；接口对 `QUEUED/RUNNING/FAILED` 一律 409 并回传原因；技能复核页提供 5/10/20 岗位入口与 toast 反馈。
+- **后果**：未配置 `MIMO_API_KEY` 时点击会得到「未配置 ai.gateway.url」的明确提示而不是假成功；配置后一次点击产出 `KEY + PENDING` 候选，仍需人工复核进入统计（INV-04）。
+- **状态**：Accepted（2026-12-08，ExtractWorkerTest 4/4、抽取三测试类全绿、页面回归通过）。

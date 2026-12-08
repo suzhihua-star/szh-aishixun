@@ -47,6 +47,7 @@ class ExtractLeaseTest {
     @DynamicPropertySource
     static void datasource(DynamicPropertyRegistry registry) {
         registry.add("spring.flyway.enabled", () -> "false");
+        registry.add("app.db.data-schema", () -> "");
         registry.add("spring.datasource.url", MYSQL::getJdbcUrl);
         registry.add("spring.datasource.username", MYSQL::getUsername);
         registry.add("spring.datasource.password", MYSQL::getPassword);
