@@ -7,7 +7,10 @@
     <p v-if="store.error" class="error">{{ store.error }}</p>
 
     <div class="card">
-      <h3>待复核抽取结果（{{ store.pending.length }}）</h3>
+      <div class="section-head">
+        <h3>待复核抽取结果（{{ store.pending.length }}）</h3>
+        <span class="muted">关键字段逐条复核，通过后写入统计可用标记</span>
+      </div>
       <p v-if="store.loading" class="muted">加载中…</p>
       <EmptyState
         v-else-if="store.pending.length === 0"
@@ -25,12 +28,14 @@
           <tr v-for="item in store.pending" :key="item.id">
             <td>{{ item.candidateText }}</td>
             <td><RiskBadge :risk="item.fieldRisk" /></td>
-            <td>{{ item.confidence ?? '—' }}</td>
-            <td>{{ item.modelVersion }}</td>
-            <td>{{ item.jobId }}</td>
+            <td class="mono">{{ item.confidence ?? '—' }}</td>
+            <td class="mono">{{ item.modelVersion }}</td>
+            <td class="mono">{{ item.jobId }}</td>
             <td>
-              <button class="link" @click="decideResult(item.id, true)">通过</button>
-              <button class="link danger" @click="decideResult(item.id, false)">驳回</button>
+              <div class="row-actions">
+                <button class="chip-action" @click="decideResult(item.id, true)">通过</button>
+                <button class="chip-action danger" @click="decideResult(item.id, false)">驳回</button>
+              </div>
             </td>
           </tr>
         </tbody>
@@ -38,7 +43,10 @@
     </div>
 
     <div class="card">
-      <h3>技能标签（{{ store.skills.length }}）</h3>
+      <div class="section-head">
+        <h3>技能标签（{{ store.skills.length }}）</h3>
+        <span class="muted">修正、合并与别名都会留痕</span>
+      </div>
       <div class="toolbar">
         <input v-model="keyword" class="input" placeholder="按名称或编码搜索" @keyup.enter="search" />
         <select v-model="status" class="input" @change="search">
@@ -59,53 +67,59 @@
         </thead>
         <tbody>
           <tr v-for="item in store.skills" :key="item.id">
-            <td>{{ item.skillCode }}</td>
+            <td class="mono">{{ item.skillCode }}</td>
             <td>{{ item.skillName }}</td>
             <td>{{ item.skillType }}</td>
-            <td>{{ statusLabel(item.status) }}</td>
-            <td>{{ item.aliasCount }}</td>
-            <td>{{ item.versionNo }}</td>
+            <td><span class="status-pill" :class="`is-${item.status.toLowerCase()}`">{{ statusLabel(item.status) }}</span></td>
+            <td class="mono">{{ item.aliasCount }}</td>
+            <td class="mono">{{ item.versionNo }}</td>
             <td>
-              <button class="link" @click="startMerge(item)">合并到…</button>
-              <button class="link" @click="rename(item)">修正名称</button>
-              <button class="link" @click="addAlias(item)">加别名</button>
+              <div class="row-actions">
+                <button class="chip-action" @click="openDialog('merge', item)">合并</button>
+                <button class="chip-action" @click="openDialog('rename', item)">更名</button>
+                <button class="chip-action" @click="openDialog('alias', item)">别名</button>
+              </div>
             </td>
           </tr>
         </tbody>
       </table>
-
-      <div v-if="mergeSource" class="merge-box">
-        <span>把「{{ mergeSource.skillName }}」合并到：</span>
-        <select v-model.number="mergeTargetId" class="input">
-          <option :value="0" disabled>选择目标技能</option>
-          <option
-            v-for="item in mergeCandidates"
-            :key="item.id"
-            :value="item.id"
-          >{{ item.skillName }}（{{ item.skillCode }}）</option>
-        </select>
-        <button class="link" :disabled="mergeTargetId === 0 || store.saving" @click="confirmMerge">确认合并</button>
-        <button class="link" @click="cancelMerge">取消</button>
-      </div>
     </div>
+
+    <SkillDialog
+      :open="dialog.open"
+      :mode="dialog.mode"
+      :skill="dialog.skill"
+      :candidates="mergeCandidates"
+      :saving="store.saving"
+      @close="dialog.open = false"
+      @submit="onSubmit"
+    />
   </section>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, reactive } from 'vue'
+import { ref } from 'vue'
 import RiskBadge from '../components/RiskBadge.vue'
 import EmptyState from '../components/EmptyState.vue'
+import SkillDialog from '../components/SkillDialog.vue'
 import { useSkillStore } from '../stores/skill'
+import { useToast } from '../stores/toast'
 import type { SkillView } from '../types/api'
 
 const store = useSkillStore()
+const toast = useToast()
 const keyword = ref('')
 const status = ref('')
-const mergeSource = ref<SkillView | null>(null)
-const mergeTargetId = ref(0)
+
+const dialog = reactive<{ open: boolean; mode: 'rename' | 'alias' | 'merge'; skill: SkillView | null }>({
+  open: false,
+  mode: 'rename',
+  skill: null
+})
 
 const mergeCandidates = computed(() =>
-  store.skills.filter((item) => item.status === 'ACTIVE' && (!mergeSource.value || item.id !== mergeSource.value.id))
+  store.skills.filter((item) => item.status === 'ACTIVE' && item.id !== dialog.skill?.id)
 )
 
 onMounted(async () => {
@@ -126,42 +140,31 @@ function statusLabel(value: string): string {
   return map[value] ?? value
 }
 
-function decideResult(id: number, approve: boolean): void {
-  store.decideResult(id, approve, approve ? '人工核验通过' : '依据不足')
+async function decideResult(id: number, approve: boolean): Promise<boolean> {
+  const ok = await store.decideResult(id, approve, approve ? '人工核验通过' : '依据不足')
+  toast.push(ok ? (approve ? '已通过复核' : '已驳回该候选') : store.error || '复核失败', ok ? 'success' : 'error')
+  return ok
 }
 
-function rename(item: SkillView): void {
-  const next = window.prompt('输入修正后的标准名', item.skillName)
-  if (next && next.trim() && next.trim() !== item.skillName) {
-    store.rename(item.id, next.trim())
+function openDialog(mode: 'rename' | 'alias' | 'merge', skill: SkillView): void {
+  dialog.mode = mode
+  dialog.skill = skill
+  dialog.open = true
+}
+
+async function onSubmit(payload: { mode: 'rename' | 'alias' | 'merge'; value: string; targetId: number }): Promise<void> {
+  if (!dialog.skill) return
+  let ok = false
+  if (payload.mode === 'rename') {
+    ok = await store.rename(dialog.skill.id, payload.value)
+  } else if (payload.mode === 'alias') {
+    ok = await store.addAlias(dialog.skill.id, payload.value)
+  } else {
+    ok = await store.merge(dialog.skill.id, payload.targetId)
   }
-}
-
-function addAlias(item: SkillView): void {
-  const alias = window.prompt('输入同义别名（如英文名、缩写）')
-  if (alias && alias.trim()) {
-    store.addAlias(item.id, alias.trim())
+  toast.push(ok ? '已写入变更并记录版本' : store.error || '操作失败', ok ? 'success' : 'error')
+  if (ok) {
+    dialog.open = false
   }
-}
-
-function startMerge(item: SkillView): void {
-  mergeSource.value = item
-  mergeTargetId.value = 0
-}
-
-function cancelMerge(): void {
-  mergeSource.value = null
-  mergeTargetId.value = 0
-}
-
-function confirmMerge(): void {
-  if (!mergeSource.value || mergeTargetId.value === 0) {
-    return
-  }
-  store.merge(mergeSource.value.id, mergeTargetId.value).then((ok) => {
-    if (ok) {
-      cancelMerge()
-    }
-  })
 }
 </script>

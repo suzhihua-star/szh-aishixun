@@ -9,7 +9,7 @@
         </span>
       </router-link>
 
-      <div>
+      <div class="nav-block">
         <p class="nav-label">工作台</p>
         <nav aria-label="主导航">
           <router-link
@@ -25,8 +25,13 @@
       </div>
 
       <div class="sidebar-foot">
-        <div class="user-name">{{ displayName }}</div>
-        <span class="user-role">{{ roleLabel }}</span>
+        <div class="user-line">
+          <span class="user-avatar" aria-hidden="true">{{ initial }}</span>
+          <div>
+            <div class="user-name">{{ displayName }}</div>
+            <span class="user-role">{{ roleLabel }}</span>
+          </div>
+        </div>
         <button class="logout-btn" type="button" @click="logout">退出登录</button>
       </div>
     </aside>
@@ -38,23 +43,38 @@
           <span class="crumb-sep" aria-hidden="true">/</span>
           <strong>{{ pageTitle }}</strong>
         </div>
-        <span class="env-chip">本地演示环境</span>
+        <div class="topbar-actions">
+          <button class="jump-btn" type="button" @click="paletteOpen = true">
+            <span class="jump-icon" aria-hidden="true">⌘</span>
+            <span>快速跳转</span>
+            <span class="jump-key">K</span>
+          </button>
+          <span class="env-chip">本地演示环境</span>
+        </div>
       </header>
       <main class="content">
-        <router-view />
+        <router-view v-slot="{ Component }">
+          <Transition name="page" mode="out-in">
+            <component :is="Component" :key="route.path" />
+          </Transition>
+        </router-view>
       </main>
     </div>
+
+    <CommandPalette :open="paletteOpen" :items="paletteItems" @close="paletteOpen = false" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
+import CommandPalette from '../components/CommandPalette.vue'
 
 const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
+const paletteOpen = ref(false)
 
 const ALL_MENUS = [
   { menu: 'dashboard', path: '/', label: '总览看板' },
@@ -75,12 +95,26 @@ const ALL_MENUS = [
 
 /** 只渲染当前角色可进入的入口；直接输入 URL 由路由守卫拦截。 */
 const visibleMenus = computed(() => ALL_MENUS.filter((item) => auth.canSee(item.menu)))
+const paletteItems = computed(() => visibleMenus.value.map(({ label, path }) => ({ label, path })))
 const pageTitle = computed(() => (route.meta.title as string | undefined) ?? '工作台')
 const displayName = computed(() => auth.user?.displayName || auth.user?.username || '未登录')
 const roleLabel = computed(() => auth.roles[0] ?? '—')
+const initial = computed(() => displayName.value.slice(0, 1).toUpperCase())
 
 function logout(): void {
   auth.logout()
   router.push('/login')
 }
+
+function onKeydown(event: KeyboardEvent): void {
+  const meta = event.metaKey || event.ctrlKey
+  if (meta && event.key.toLowerCase() === 'k') {
+    event.preventDefault()
+    paletteOpen.value = !paletteOpen.value
+  }
+  if (event.key === 'Escape') paletteOpen.value = false
+}
+
+onMounted(() => window.addEventListener('keydown', onKeydown))
+onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 </script>
