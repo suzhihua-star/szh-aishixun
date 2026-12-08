@@ -26,6 +26,7 @@
 | D8 | 一致性 | 本地事务 + 状态机 + 幂等键 + 定时对账；不引入分布式事务框架 | 万级以内 2PC/Seata 成本大于收益 |
 | D9 | 部署形态 | 单机 Docker Compose：5 服务 + 1 个 MySQL（4 schema）+ Nacos + XXL-Job + Nginx；不分区、不上 ES/向量库 | 轻量、可复现，教学演示足够 |
 | D-11 | 服务发现 | Nacos 2.2.3 standalone（`-Nacos` 启动），默认开启鉴权（demo 账号 nacos/nacos，可用 `NACOS_AUTH_TOKEN`/`NACOS_AUTH_IDENTITY_*` 覆盖），SCA 2021.0.5.0 discovery，group `NJUIT_INDUSTRY`；网关路由 `lb://<service>`；关闭 SCA 自动注册，改由 common 的 `NacosSelfRegistrationConfiguration` 后台重试注册 | nacos-client 2.2.0 在容器映射端口上的首次 gRPC 握手与 Spring Cloud 注册时机存在竞争，重试可避免中间件抖动放大为启动失败 |
+| D-12 | AI 接入 | 走小米 MiMo 的 OpenAI 兼容接口（`mimo-v2.6-flash` 做抽取/归一，`mimo-v2.6-pro` 留给报告）；`AI_PROVIDER=mimo` 时启用 `MimoAiGatewayAdapter`，缺省仍为 `stub`；存量回填用 Batch API（`/files` + `/batches`，云端执行，提交后可关机），再由 `scripts/mimo_batch_writeback.py` 写回 `extract_result`/`job_skill`（PENDING，走人工复核）；向量检索按需用本地 bge-small-zh ONNX，不引入外部 embedding 服务 | 直接把 13,380 条岗位塞进实时接口既慢又贵；Batch 五折且可离线跑，回写仍遵守 INV-04（关键字段 PENDING 复核）与 AC-26（提示词版本/模型版本/输入指纹可重放） |
 
 否决记录：共享单库多服务（边界失效）、单体应用（与甲方约定不符）、Seata AT（运维与性能成本）、服务间直连他库（破坏 D2）、RocketMQ 事件总线（首版否决：任务表 + XXL-Job 足够）。
 

@@ -34,3 +34,16 @@ management:
         include: health,info
 
 nacos-self-register: ${NACOS_ENABLED:false}
+
+# AI 网关提供方：stub=本地 HTTP 桩（默认），mimo=小米 MiMo 开放平台
+ai:
+  gateway:
+    provider: ${AI_PROVIDER:stub}
+    url: ${AI_GATEWAY_URL:}
+  mimo:
+    base-url: ${MIMO_BASE_URL:https://api.xiaomimimo.com/v1}
+    api-key: ${MIMO_API_KEY:}
+    model: ${MIMO_MODEL:mimo-v2.6-flash}
+    timeout-ms: ${MIMO_TIMEOUT_MS:30000}
+    # 提示词正文的唯一来源（AGENTS.md §2），运行时只读、不在代码里复制
+    prompt-file: ${AI_PROMPT_FILE:docs/prompts/ai-business-prompts.md}

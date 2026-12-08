@@ -81,3 +81,10 @@
 - **后果**：服务不会因 Nacos 抖动而启动失败；未注册成功的服务仍可直连端口工作；网关 `lb://` 路由依赖注册结果。
 - **鉴权**：默认 `NACOS_AUTH_ENABLE=true`，token 与 identity 由环境变量覆盖；服务端只绑定 127.0.0.1，演示账号 nacos/nacos 仅用于本机。
 - **状态**：Accepted（2026-12-07，已验证四服务注册、网关 lb 路由与登录）。
+
+## D-12 AI 走 MiMo 实时接口，存量回填走 Batch
+
+- **背景**：需求要求 AI 抽取、技能归一、报告生成与预测辅助；本地 8GB 显存跑不动 MiMo V2.6（未开源），API 直连最省事。
+- **决策**：统一 OpenAI 兼容网关，`ai.gateway.provider=mimo` 时启用 `MimoAiGatewayAdapter`（`api-key` 头、`response_format=json_object`、429/5xx 重试一次、丢弃原文中不存在的 evidence）；存量 13,380 条岗位走 Batch API，语义等价 `/v1/chat/completions`，Batch 五折且在云端调度，本机只需提交与取回；回写结果一律 `review_status='PENDING'`、`field_risk='KEY'`，走人工复核后再进统计（INV-04）。
+- **后果**：密钥只从环境变量读（不入库、不进日志）；Batch 失败不阻断实时路径；提示词版本与输入指纹随结果落库（AC-26）。
+- **状态**：Accepted（2026-12-08，适配器单测 4/4、Batch 导出/提交/取回/回写脚本完成并做了本地 dry-run 与合成回写验证）。

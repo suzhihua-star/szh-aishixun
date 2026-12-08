@@ -2,7 +2,7 @@
 
 面向长三角软件和信息技术服务业的产业数据库与人才需求预测系统设计仓库：贯通「产业数据采集 → 岗位与技能分析 → 人才需求预测 → 课程与项目资源 → 分析报告」闭环。
 
-当前阶段：**可运行演示**（后端六模块 + 前端 12 个页面；T001–T054 已完成，后端 98 例 / 前端 18 例测试通过）。
+当前阶段：**可运行演示**（后端六模块 + 前端 19 个路由；T001–T078 全部完成，后端 137 例 / 前端 37 例 / E2E 2 条通过）。
 
 ## 本地运行
 
@@ -14,6 +14,24 @@ powershell -ExecutionPolicy Bypass -File scripts\start-demo.ps1
 启动后访问 <http://127.0.0.1:5173>，演示账号：`admin / admin123`、`auditor / audit123`、`teacher / teach123`、`analyst / analyst123`。停止用 `scripts\stop-demo.ps1`。
 
 启用 Nacos 服务发现（可选）：`powershell -ExecutionPolicy Bypass -File scripts\start-demo.ps1 -Nacos`，脚本会启动 `nacos-server:2.2.3`（8848/9848）、把四个业务服务注册到 group `NJUIT_INDUSTRY`，并让网关用 `lb://` 路由；Nacos 控制台 <http://127.0.0.1:8848/nacos>（standalone，默认开启鉴权：演示账号 nacos/nacos，仅绑定 127.0.0.1；可用 `NACOS_AUTH_TOKEN`、`NACOS_AUTH_IDENTITY_KEY/VALUE` 覆盖，生产环境务必改成随机值）。
+
+接入 MiMo（可选，AI 抽取/归一/报告）：
+
+```powershell
+# 1) 实时模式：把密钥放进当前会话（不要写进文件或仓库）
+$env:MIMO_API_KEY='sk-...'
+# 启动时让 ai-service 用 MiMo 适配器（默认 stub 不联网）
+$env:AI_PROVIDER='mimo'
+powershell -ExecutionPolicy Bypass -File scripts\start-demo.ps1 -SkipBuild
+
+# 2) 存量回填（Batch，云端执行，可关机）
+python scripts\mimo_batch_export.py --all --out logs\mimo-batch-input.jsonl
+python scripts\mimo_batch_submit.py --file logs\mimo-batch-input.jsonl
+python scripts\mimo_batch_fetch.py --wait
+python scripts\mimo_batch_writeback.py --apply   # 结果以 PENDING 进「待复核」
+```
+
+提示词只在 `docs/prompts/ai-business-prompts.md` 维护（P1 + P7），脚本按版本读取；结果落库带 `prompt_version`/`model_version`/`input_hash`，可回放。
 
 ## 文档索引
 

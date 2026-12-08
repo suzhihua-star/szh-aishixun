@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -29,6 +30,7 @@ import java.util.Map;
  * <p>实现来源：T030。网关不可用时调用方必须放弃写入，由 Worker 把任务退回队列。
  */
 @Component
+@ConditionalOnProperty(prefix = "ai.gateway", name = "provider", havingValue = "stub", matchIfMissing = true)
 public class HttpAiGatewayAdapter implements AiGateway {
 
     private static final Logger log = LoggerFactory.getLogger(HttpAiGatewayAdapter.class);
