@@ -75,6 +75,7 @@ def main() -> int:
     parser.add_argument('--file', default='logs/mimo-batch-input.jsonl')
     parser.add_argument('--name', default='')
     parser.add_argument('--window', default='24h', choices=['24h'])
+    parser.add_argument('--state', default='logs/mimo-batch-state.json')
     args = parser.parse_args()
 
     path = ROOT / args.file
@@ -98,8 +99,9 @@ def main() -> int:
     batch_id = batch.get('id')
     print(f"任务创建：{batch_id} 状态={batch.get('status')} 输入={file_id}")
 
-    STATE.parent.mkdir(parents=True, exist_ok=True)
-    STATE.write_text(json.dumps({
+    state_path = ROOT / args.state
+    state_path.parent.mkdir(parents=True, exist_ok=True)
+    state_path.write_text(json.dumps({
         'batch_id': batch_id,
         'input_file_id': file_id,
         'output_file_id': batch.get('output_file_id'),
@@ -110,7 +112,7 @@ def main() -> int:
         'lines': sum(1 for _ in path.open(encoding='utf-8')),
         'created_at': datetime.now(timezone.utc).isoformat(),
     }, ensure_ascii=False, indent=2), encoding='utf-8')
-    print(f'状态已记录：{STATE.relative_to(ROOT)}；之后可用 mimo_batch_fetch.py 查看/下载')
+    print(f'状态已记录：{state_path.relative_to(ROOT)}；之后可用 mimo_batch_fetch.py 查看/下载')
     return 0
 
 

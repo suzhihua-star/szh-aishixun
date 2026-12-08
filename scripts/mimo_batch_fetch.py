@@ -57,11 +57,13 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument('--wait', action='store_true')
     parser.add_argument('--interval', type=int, default=60)
+    parser.add_argument('--state', default='logs/mimo-batch-state.json')
     args = parser.parse_args()
 
-    if not STATE.is_file():
-        raise SystemExit(f'找不到任务状态 {STATE}，请先运行 mimo_batch_submit.py')
-    state = json.loads(STATE.read_text(encoding='utf-8'))
+    state_path = ROOT / args.state
+    if not state_path.is_file():
+        raise SystemExit(f'找不到任务状态 {state_path}，请先运行 mimo_batch_submit.py')
+    state = json.loads(state_path.read_text(encoding='utf-8'))
     batch_id = state['batch_id']
 
     deadline = time.time() + 2 * 3600
@@ -87,8 +89,8 @@ def main() -> int:
         state['error_file_id'] = batch['error_file_id']
     state['status'] = status
     state['checked_at'] = time.strftime('%Y-%m-%dT%H:%M:%S%z')
-    STATE.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding='utf-8')
-    print(f'状态已更新：{STATE.relative_to(ROOT)}')
+    state_path.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding='utf-8')
+    print(f'状态已更新：{state_path.relative_to(ROOT)}')
     if status == 'completed':
         print('下一步：python scripts/mimo_batch_writeback.py（把结果写回 extract_result / job_skill）')
     return 0 if status == 'completed' else 1
