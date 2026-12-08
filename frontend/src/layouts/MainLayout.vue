@@ -33,9 +33,10 @@
 
     <div class="main">
       <header class="topbar">
-        <div>
-          <div class="crumb">长三角 · 软件与信息技术</div>
-          <div class="page-title">{{ pageTitle }}</div>
+        <div class="crumb">
+          <span>工作台</span>
+          <span class="crumb-sep" aria-hidden="true">/</span>
+          <strong>{{ pageTitle }}</strong>
         </div>
         <span class="env-chip">本地演示环境</span>
       </header>

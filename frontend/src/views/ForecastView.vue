@@ -53,13 +53,18 @@
         <ForecastTable :results="store.ranking" :label="store.label" />
       </div>
     </template>
-    <p v-else-if="!store.loading" class="note">还没有预测快照：填写对象与区域后发起一次预测。</p>
+    <EmptyState
+      v-else-if="!store.loading"
+      title="还没有预测快照"
+      description="在上方填写对象、区域与预测年限，发起一次预测；样本不足时只给趋势参考。"
+    />
   </section>
 </template>
 
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
 import ForecastTable from '../components/ForecastTable.vue'
+import EmptyState from '../components/EmptyState.vue'
 import { useForecastStore } from '../stores/forecast'
 import type { ForecastPublishRequest } from '../types/api'
 

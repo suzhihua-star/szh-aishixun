@@ -35,9 +35,9 @@ test('T063 主链路：导入 → 追溯 → 复核 → 统计 → 预测页', a
 
   await page.goto('/imports')
   await page.locator('input[type="file"]').setInputFiles(csv)
-  await expect(page.getByText(/已选择：.*2 行/)).toBeVisible()
+  await expect(page.locator('.file-chip')).toContainText('2 行')
   await page.getByRole('button', { name: '校验并入库' }).click()
-  await expect(page.getByText(/状态：/)).toBeVisible({ timeout: 30_000 })
+  await expect(page.locator('.card-title').filter({ hasText: '处理结果' })).toBeVisible({ timeout: 30_000 })
   await expect(page.locator('.error')).toHaveCount(0)
 
   await page.goto('/masterdata')
@@ -64,5 +64,5 @@ test('T063 主链路：导入 → 追溯 → 复核 → 统计 → 预测页', a
 
   await page.goto('/forecast')
   await expect(page.getByRole('button', { name: '发起预测' })).toBeVisible()
-  await expect(page.getByText(/样本/)).toBeVisible()
+  await expect(page.getByText(/样本/).first()).toBeVisible({ timeout: 15_000 })
 })

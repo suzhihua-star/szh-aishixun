@@ -9,7 +9,12 @@
     <div class="card">
       <h3>待复核抽取结果（{{ store.pending.length }}）</h3>
       <p v-if="store.loading" class="muted">加载中…</p>
-      <p v-else-if="store.pending.length === 0" class="muted">暂无待复核结果。</p>
+      <EmptyState
+        v-else-if="store.pending.length === 0"
+        compact
+        title="暂无待复核结果"
+        description="抽取任务完成后，低置信候选会进入这里等待人工复核。"
+      />
       <table v-else class="table">
         <thead>
           <tr>
@@ -89,6 +94,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import RiskBadge from '../components/RiskBadge.vue'
+import EmptyState from '../components/EmptyState.vue'
 import { useSkillStore } from '../stores/skill'
 import type { SkillView } from '../types/api'
 

@@ -57,6 +57,14 @@ export const useImportStore = defineStore('import', {
         this.error = err instanceof ApiError ? err.message : '批次加载失败'
         this.state = 'error'
       }
+    },
+    /** 导入页首屏的最近批次；失败只影响列表，不阻断上传。 */
+    async loadHistory(): Promise<void> {
+      try {
+        this.history = await get<BatchView[]>('/imports?limit=10')
+      } catch {
+        this.history = []
+      }
     }
   }
 })

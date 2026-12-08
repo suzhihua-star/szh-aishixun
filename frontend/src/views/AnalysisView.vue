@@ -53,7 +53,11 @@
 
       <AssociationGraph :nodes="store.association.nodes" :edges="store.association.edges" />
     </template>
-    <p v-else-if="!store.loading" class="note">还没有快照：生成一次统计，或输入快照 ID 加载历史结果。</p>
+    <EmptyState
+      v-else-if="!store.loading"
+      title="还没有统计快照"
+      description="在上方选择区域与时间窗口生成一次统计，或输入历史快照 ID 加载结果。"
+    />
   </section>
 </template>
 
@@ -62,6 +66,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import HeatMap from '../components/HeatMap.vue'
 import TrendChart from '../components/TrendChart.vue'
 import AssociationGraph from '../components/AssociationGraph.vue'
+import EmptyState from '../components/EmptyState.vue'
 import { METRICS, useAnalysisStore } from '../stores/analysis'
 
 const store = useAnalysisStore()
