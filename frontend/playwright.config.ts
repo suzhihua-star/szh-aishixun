@@ -8,6 +8,7 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   reporter: [['list']],
+  globalTeardown: './e2e/global-teardown.ts',
   use: {
     // 本机未完成 Chromium 下载，直接复用系统 Edge（Playwright 支持 channel: 'msedge'）
     channel: process.env.E2E_CHANNEL || 'msedge',

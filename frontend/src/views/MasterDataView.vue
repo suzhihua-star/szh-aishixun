@@ -18,7 +18,7 @@
         <button class="button" type="button" :disabled="store.listLoading" @click="search">
           {{ store.listLoading ? '查询中…' : '查询' }}
         </button>
-        <span class="muted">共 {{ store.postings.length }} 条</span>
+        <span class="muted">显示 {{ store.postings.length }} 条（上限 50 条）</span>
       </div>
 
       <ErrorState
@@ -43,7 +43,11 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="row in store.postings" :key="row.id">
+          <tr
+            v-for="row in store.postings"
+            :key="row.id"
+            :class="{ 'row-active': store.trace?.postingId === row.id }"
+          >
             <td>{{ row.id }}</td>
             <td>{{ row.enterpriseName }}</td>
             <td>{{ row.jobName }}</td>
@@ -52,7 +56,14 @@
             <td>{{ row.sourceCode }}</td>
             <td>{{ row.batchNo || '—' }}</td>
             <td>
-              <button class="link" type="button" @click="open(row.id)">查看</button>
+              <button
+                class="link"
+                type="button"
+                :disabled="store.loading"
+                @click="open(row.id)"
+              >
+                {{ store.loading && postingId === row.id ? '加载中…' : '查看' }}
+              </button>
             </td>
           </tr>
         </tbody>
@@ -84,12 +95,12 @@
       />
     </div>
 
-    <div v-if="store.trace" class="card">
+    <div v-if="store.trace" ref="traceCard" class="card trace-card">
       <h3>招聘需求 #{{ store.trace.postingId }}</h3>
       <p><SourceBadge :code="store.trace.sourceCode" :name="store.trace.sourceName" /></p>
       <p>
-        批次：{{ store.trace.batchNo || '—' }} ｜ 导入时间：{{ store.trace.importedAt || '—' }} ｜
-        操作人：{{ store.trace.importedBy ?? '—' }}
+        批次：{{ store.trace.batchNo || '—' }} ｜ 导入时间：{{ formatTs(store.trace.importedAt) }} ｜
+        导入人 ID：{{ store.trace.importedBy ?? '—' }}
       </p>
       <p>
         薪资：{{ store.trace.salaryMin ?? '—' }} ~ {{ store.trace.salaryMax ?? '—' }} ｜
@@ -101,7 +112,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { nextTick, onMounted, ref } from 'vue'
 import ErrorState from '../components/ErrorState.vue'
 import SourceBadge from '../components/SourceBadge.vue'
 import { useMasterDataStore } from '../stores/masterdata'
@@ -109,6 +120,7 @@ import { useMasterDataStore } from '../stores/masterdata'
 const store = useMasterDataStore()
 const keyword = ref('')
 const postingId = ref<number>(1)
+const traceCard = ref<HTMLElement | null>(null)
 
 onMounted(() => {
   void store.loadPostings()
@@ -118,12 +130,24 @@ function search(): void {
   void store.loadPostings(keyword.value)
 }
 
-function open(id: number): void {
+async function open(id: number): Promise<void> {
   postingId.value = id
-  void store.loadTrace(id)
+  await store.loadTrace(id)
+  await nextTick()
+  if (store.trace) {
+    traceCard.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
 }
 
 function load(): void {
   void store.loadTrace(postingId.value)
+}
+
+/** 后端返回 ISO 时间（含毫秒），展示到秒即可。 */
+function formatTs(value: string | null | undefined): string {
+  if (!value) {
+    return '—'
+  }
+  return value.replace('T', ' ').slice(0, 19)
 }
 </script>

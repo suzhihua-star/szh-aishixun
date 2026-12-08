@@ -895,3 +895,6 @@ tr.selected td { color: var(--text-strong, #0f172a); font-weight: 600; }
 .checkbox span { display: flex; flex-direction: column; gap: 2px; }
 .checkbox em { font-style: normal; color: var(--muted); font-size: 12px; }
 .checkbox small { font-size: 12px; }
+
+.row-active { background: rgba(37, 99, 235, 0.08) !important; }
+.trace-card { scroll-margin-top: 84px; }
