@@ -1,5 +1,7 @@
 package cn.njuit.ai.application.extract;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -7,23 +9,35 @@ import org.springframework.stereotype.Service;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 /**
- * 按需触发一次 AI 抽取：挑选尚无抽取结果的岗位 → 入队 → 同步跑完这条任务。
+ * 按需触发一次 AI 抽取：挑选尚无抽取结果的岗位 → 入队 → 后台跑完这条任务。
  *
- * <p>实现来源：REQ-08（智能抽取）、AC-07。演示环境用同步执行换取「点一下就能看到
- * 复核结果」的体验；生产可改由 XXL-Job 定时调用 {@link #run(int, long)}。
+ * <p>实现来源：REQ-08（智能抽取）、AC-07。页面点击只入队并立刻返回 taskId，
+ * 由单线程后台执行器顺序处理所有排队任务；前端轮询 {@link #status(long)} 展示进度。
+ * 这样 20 个岗位跑一两分钟也不会撞到浏览器/网关的请求超时。
  *
  * <p>注意：抽取结果一律以 field_risk=KEY 写入，必须人工复核后才进入统计（INV-04）。
  */
 @Service
 public class ExtractRunService {
 
+    private static final Logger log = LoggerFactory.getLogger(ExtractRunService.class);
+
     private final JdbcTemplate jdbcTemplate;
     private final ExtractTaskService taskService;
     private final ExtractWorker worker;
     private final String dataPrefix;
     private final String modelVersion;
+    /** 单线程即可：同一时刻只允许一个 run 消费任务，避免同一岗位被并发写入。 */
+    private final ExecutorService executor = Executors.newSingleThreadExecutor(r -> {
+        Thread thread = new Thread(r, "extract-run");
+        thread.setDaemon(true);
+        return thread;
+    });
 
     public ExtractRunService(JdbcTemplate jdbcTemplate, ExtractTaskService taskService, ExtractWorker worker,
             @Value("${app.db.data-schema:data_db}") String dataSchema,
@@ -39,10 +53,12 @@ public class ExtractRunService {
     }
 
     /**
+     * 入队并在后台开始消费，立即返回。
+     *
      * @param limit 本次抽取的岗位数（1..50）
-     * @return taskId / requested / processed / failed / pending / modelVersion
+     * @return taskId / requested / status / modelVersion
      */
-    public Map<String, Object> run(int limit, long operatorId) {
+    public Map<String, Object> submit(int limit, long operatorId) {
         if (limit < 1 || limit > 50) {
             throw new IllegalArgumentException("单次抽取岗位数需在 1..50 之间");
         }
@@ -54,49 +70,77 @@ public class ExtractRunService {
         if (jobIds.isEmpty()) {
             throw new IllegalStateException("没有待抽取的岗位：所有岗位都已有抽取结果");
         }
-
         long taskId = taskService.enqueue(jobIds, modelVersion, operatorId);
-        // 队列里可能积压更早的任务：循环领取，直到本次任务收尾或没有可领任务。
-        for (int i = 0; i < 60; i++) {
-            String status = taskStatus(taskId);
-            if (!"QUEUED".equals(status) && !"RUNNING".equals(status)) {
-                break;
-            }
-            if (!worker.runOnce()) {
-                break;
-            }
-        }
-
-        Map<String, Object> task = jdbcTemplate.queryForMap(
-                "SELECT status, total_count, processed_count, failed_count FROM extract_task WHERE id = ?",
-                Long.valueOf(taskId));
-        String status = String.valueOf(task.get("status"));
-        if ("QUEUED".equals(status) || "RUNNING".equals(status) || "FAILED".equals(status)) {
-            // 网关不可用时 Worker 会写 error_message；仍排队时把原因回传，避免前端只看到模糊失败。
-            List<String> reasons = jdbcTemplate.queryForList(
-                    "SELECT error_message FROM extract_task WHERE id = ?", String.class, Long.valueOf(taskId));
-            String reason = reasons.isEmpty() || reasons.get(0) == null
-                    ? "任务仍在队列中（可能被更早的待处理任务占用）" : reasons.get(0);
-            throw new IllegalStateException("AI 抽取未完成（任务 " + taskId + " 状态 " + status + "）：" + reason
-                    + "。请确认以 AI_PROVIDER=mimo、MIMO_API_KEY=... 启动 ai-service。");
-        }
-        Integer pending = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM extract_result WHERE review_status = 'PENDING'", Integer.class);
-
+        executor.submit(this::drain);
         Map<String, Object> result = new LinkedHashMap<String, Object>();
         result.put("taskId", Long.valueOf(taskId));
         result.put("requested", Integer.valueOf(jobIds.size()));
-        result.put("status", status);
-        result.put("processed", task.get("processed_count"));
-        result.put("failed", task.get("failed_count"));
-        result.put("pending", pending);
+        result.put("status", "QUEUED");
         result.put("modelVersion", modelVersion);
         return result;
     }
 
-    private String taskStatus(long taskId) {
-        List<String> rows = jdbcTemplate.queryForList(
-                "SELECT status FROM extract_task WHERE id = ?", String.class, Long.valueOf(taskId));
-        return rows.isEmpty() ? "MISSING" : rows.get(0);
+    /**
+     * 同步版本：入队并等待任务收尾，供脚本/测试使用；页面用 {@link #submit(int, long)}。
+     */
+    public Map<String, Object> run(int limit, long operatorId) {
+        Map<String, Object> submitted = submit(limit, operatorId);
+        long taskId = ((Number) submitted.get("taskId")).longValue();
+        long deadline = System.currentTimeMillis() + TimeUnit.SECONDS.toMillis(180);
+        while (System.currentTimeMillis() < deadline) {
+            Map<String, Object> current = status(taskId);
+            String status = String.valueOf(current.get("status"));
+            if ("SUCCEEDED".equals(status) || "FAILED".equals(status)) {
+                return current;
+            }
+            try {
+                Thread.sleep(300L);
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+        Map<String, Object> current = status(taskId);
+        throw new IllegalStateException("AI 抽取未完成（任务 " + taskId + " 状态 " + current.get("status") + "）："
+                + current.get("error")
+                + "。请确认以 AI_PROVIDER=mimo、MIMO_API_KEY=... 启动 ai-service。");
+    }
+
+    /** 任务进度：requested/processed 按岗位计，pending 为待复核候选总数。 */
+    public Map<String, Object> status(long taskId) {
+        List<Map<String, Object>> rows = jdbcTemplate.queryForList(
+                "SELECT id, status, total_count, processed_count, failed_count, model_version, error_message"
+                        + " FROM extract_task WHERE id = ?", Long.valueOf(taskId));
+        Map<String, Object> result = new LinkedHashMap<String, Object>();
+        if (rows.isEmpty()) {
+            result.put("taskId", Long.valueOf(taskId));
+            result.put("status", "MISSING");
+            return result;
+        }
+        Map<String, Object> row = rows.get(0);
+        Integer pending = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM extract_result WHERE review_status = 'PENDING'", Integer.class);
+        result.put("taskId", row.get("id"));
+        result.put("status", row.get("status"));
+        result.put("requested", row.get("total_count"));
+        result.put("processed", row.get("processed_count"));
+        result.put("failed", row.get("failed_count"));
+        result.put("pending", pending);
+        result.put("modelVersion", row.get("model_version"));
+        result.put("error", row.get("error_message"));
+        return result;
+    }
+
+    /** 后台消费：最多处理 60 条排队任务，避免异常情况下无限占用；失败任务不影响后续。 */
+    private void drain() {
+        try {
+            for (int i = 0; i < 60; i++) {
+                if (!worker.runOnce()) {
+                    return;
+                }
+            }
+        } catch (RuntimeException ex) {
+            log.warn("后台抽取批次中断：{}", ex.getMessage());
+        }
     }
 }

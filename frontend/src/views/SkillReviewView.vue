@@ -16,7 +16,7 @@
             <option :value="20">20 个岗位</option>
           </select>
           <button class="button" :disabled="extracting || store.saving" @click="runExtract">
-            {{ extracting ? 'AI 抽取中…' : 'AI 抽取' }}
+            {{ extracting ? (extractText || 'AI 抽取中…') : 'AI 抽取' }}
           </button>
         </div>
       </div>
@@ -125,6 +125,7 @@ const keyword = ref('')
 const status = ref('')
 const extractLimit = ref(5)
 const extracting = ref(false)
+const extractText = ref('')
 
 /**
  * 触发一次 AI 抽取：后端挑选尚无结果的岗位，调 MiMo 抽取后写入 PENDING 复核队列。
@@ -132,9 +133,15 @@ const extracting = ref(false)
  */
 async function runExtract(): Promise<void> {
   extracting.value = true
-  const result = await store.runExtract(extractLimit.value)
+  extractText.value = '正在入队…'
+  const result = await store.runExtract(extractLimit.value, (done, total) => {
+    extractText.value = total > 0 ? `已处理 ${done}/${total}` : '抽取中…'
+  })
   extracting.value = false
-  if (result) {
+  extractText.value = ''
+  if (result && result.status === 'FAILED') {
+    toast.push(`AI 抽取失败：${String(result.error ?? '未知原因')}`, 'error')
+  } else if (result) {
     toast.push(`AI 抽取完成：处理 ${result.processed ?? 0} 个岗位，待复核 ${result.pending ?? 0} 条`, 'success')
   } else {
     toast.push(store.error ?? 'AI 抽取失败，请确认已配置 MIMO_API_KEY', 'error')

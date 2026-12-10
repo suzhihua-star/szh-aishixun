@@ -49,6 +49,7 @@
 | `/skills/{id}` | PUT | 修正技能 | `{name,type,note}` | `SkillView` | 403/409/422 |
 | `/skills/{id}/merge` | POST | 同义合并 | `{targetSkillId,aliasName}` | `{affectedRows}` | 403/409/422 |
 | `/records/{entityType}/{id}/versions` | GET | 版本链 | `page` | `Page<VersionView>` | 404 |
+| `/extract/run` | POST | 页面一键抽取：入队后后台执行，立即返回 `taskId` | `limit` | `{taskId,requested,status,modelVersion}` | 409/422/503 |
 | `/extract/tasks` | POST | 发起抽取 | `{scope,modelVersion,limit}` | `TaskView` | 403/422/503 |
 | `/extract/tasks/{id}` | GET | 任务进度 | — | `TaskView` | 404 |
 | `/extract/results` | GET | 复核队列 | `status,risk,keyword` | `Page<ResultView>` | 403 |

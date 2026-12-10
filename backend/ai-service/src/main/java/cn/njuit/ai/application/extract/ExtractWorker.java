@@ -86,6 +86,7 @@ public class ExtractWorker {
                             Double.valueOf(candidate.getConfidence()), "KEY", response.getModelVersion(), operatorId);
                 }
                 processed++;
+                taskService.advance(taskId.longValue());
             }
             taskService.finish(taskId.longValue(), processed, failed);
             return true;

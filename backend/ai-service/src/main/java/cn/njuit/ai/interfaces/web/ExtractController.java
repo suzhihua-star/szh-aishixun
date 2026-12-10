@@ -38,13 +38,20 @@ public class ExtractController {
     }
 
     /**
-     * 按需跑一次 AI 抽取（页面「AI 抽取」按钮）：选尚无结果的岗位 → 入队 → 同步处理。
+     * 按需跑一次 AI 抽取（页面「AI 抽取」按钮）：选尚无结果的岗位 → 入队 → 后台处理。
+     * 立即返回 taskId，前端轮询 {@code GET /extract/tasks/{id}} 拿进度。
      */
     @PostMapping("/run")
     public ApiResponse<java.util.Map<String, Object>> run(
             @RequestParam(value = "limit", defaultValue = "5") int limit,
             @RequestHeader(value = "X-User-Id", defaultValue = "0") long operatorId) {
-        return ApiResponse.ok(extractRunService.run(limit, operatorId));
+        return ApiResponse.ok(extractRunService.submit(limit, operatorId));
+    }
+
+    /** 抽取任务进度：processed/requested 按岗位计。 */
+    @GetMapping("/tasks/{id}")
+    public ApiResponse<java.util.Map<String, Object>> taskStatus(@PathVariable("id") long id) {
+        return ApiResponse.ok(extractRunService.status(id));
     }
 
     /** 入队一次抽取。 */

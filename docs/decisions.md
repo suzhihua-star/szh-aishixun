@@ -102,3 +102,10 @@
 - **决策**：`MIMO_API_KEY` 不写入任何受版本控制的文件、日志或接口响应；`scripts/start-demo.ps1` 启动时读取仓库根 `.env.ai.local`（已在 `.gitignore`），只补齐当前进程缺失的环境变量；该文件仅保留 `AI_PROVIDER/MIMO_MODEL/MIMO_API_KEY` 三行，权限归本机。
 - **后果**：重新克隆仓库默认走 stub（不联网亦可演示）；配置密钥只需本地新建该文件，无需改代码；提交前用 `git diff --cached | Select-String 'sk-'` 兜底扫描。
 - **状态**：Accepted（2026-12-10，真机抽取 3 个岗位产出 30 条候选、模型版本 `mimo-v2.6-flash`，仓库 grep 密钥 0 处）。
+
+## D-15 抽取任务改为「入队 + 轮询」，请求不再等待模型跑完
+
+- **背景**：20 个岗位一次抽取要一两分钟，`POST /extract/run` 同步等待会撞上浏览器/网关超时，用户只看到「请求未能完成」；同时进度按候选计数，出现 67/20 的越界显示。
+- **决策**：`POST /api/v1/extract/run` 只做入队并立即返回 `taskId`（QUEUED），由 ai-service 单线程后台执行器顺序消费；新增 `GET /api/v1/extract/tasks/{id}` 返回 `status/requested/processed/failed/pending`；`processed` 改为按岗位累加（`ExtractTaskService.advance`），候选条数不再参与进度；页面轮询并在按钮上显示「已处理 x/y」，失败时展示 `error_message`。
+- **后果**：5 个岗位实测提交 81ms、后台 5/5 完成；20 个岗位也不再超时。`ExtractRunService.run()` 保留同步等待语义供脚本/测试使用，页面走 `submit()`。
+- **状态**：Accepted（2026-12-10，`POST /extract/run?limit=5` 返回 taskId=11 QUEUED，轮询至 SUCCEEDED processed=5/5，pending=472；前端 typecheck 0、vitest 37 绿）。

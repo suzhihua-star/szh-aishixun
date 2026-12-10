@@ -208,8 +208,7 @@ public class ExtractTaskService {
         if (skillId != null) {
             upsertJobSkill(jobId, skillId.longValue(), postingId, reviewStatus, confidence, risk, modelVersion);
         }
-        jdbcTemplate.update("UPDATE extract_task SET processed_count = processed_count + 1"
-                + " WHERE id = ?", Long.valueOf(taskId));
+        // 进度按「岗位」推进（见 advance）：一条岗位会产出多条技能候选，按候选计数会让 20 个岗位显示成 67/20。
         return resultId;
     }
 
@@ -224,6 +223,12 @@ public class ExtractTaskService {
         if (updated != 1) {
             throw new IllegalArgumentException("任务不处于运行中，无法收尾：" + taskId);
         }
+    }
+
+    /** 进度按岗位推进：调用方在一条岗位处理完时调用一次。 */
+    public void advance(long taskId) {
+        jdbcTemplate.update("UPDATE extract_task SET processed_count = processed_count + 1 WHERE id = ?",
+                Long.valueOf(taskId));
     }
 
     private void upsertJobSkill(long jobId, long skillId, Long postingId, ExtractionReviewStatus reviewStatus,

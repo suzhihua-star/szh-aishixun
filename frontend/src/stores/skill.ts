@@ -87,13 +87,24 @@ export const useSkillStore = defineStore('skill', {
         await post(`/skills/${id}/aliases`, { aliasName, aliasType })
       })
     },
-    async runExtract(limit: number): Promise<Record<string, unknown> | null> {
+    async runExtract(limit: number, onProgress?: (done: number, total: number) => void): Promise<Record<string, unknown> | null> {
       this.saving = true
       this.error = null
       try {
-        const result = await post<Record<string, unknown>>(`/extract/run?limit=${limit}`, {})
-        await this.fetchPending()
-        return result
+        // 入队成功即可返回：抽取在服务端后台执行，页面轮询任务进度，避免 20 个岗位跑一两分钟撞上请求超时。
+        const started = await post<Record<string, unknown>>(`/extract/run?limit=${limit}`, {})
+        const taskId = Number(started.taskId)
+        for (let i = 0; i < 200; i += 1) {
+          const status = await get<Record<string, unknown>>(`/extract/tasks/${taskId}`)
+          onProgress?.(Number(status.processed ?? 0), Number(status.requested ?? 0))
+          if (status.status === 'SUCCEEDED' || status.status === 'FAILED') {
+            await this.fetchPending()
+            return status
+          }
+          await new Promise((resolve) => setTimeout(resolve, 1500))
+        }
+        this.error = 'AI 抽取超时：任务仍在后台执行，稍后刷新待复核列表'
+        return null
       } catch (err) {
         this.error = err instanceof ApiError ? err.message : 'AI 抽取失败'
         return null
