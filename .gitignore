@@ -23,5 +23,8 @@ frontend/test-results/
 frontend/playwright-report/
 frontend/blob-report/
 
-# ���ݿⱸ��
+# ���ݿⱸ��
 backups/
+
+# 本机 AI 密钥（勿提交）
+.env.ai.local

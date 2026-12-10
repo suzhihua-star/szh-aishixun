@@ -95,3 +95,10 @@
 - **决策**：新增 `POST /api/v1/extract/run?limit=1..50`，同步跑完本次任务并返回 taskId/processed/pending；网关不可用时同一任务连续失败 3 次置 `FAILED`，未满 3 次退回 `QUEUED` 并写 `error_message`；接口对 `QUEUED/RUNNING/FAILED` 一律 409 并回传原因；技能复核页提供 5/10/20 岗位入口与 toast 反馈。
 - **后果**：未配置 `MIMO_API_KEY` 时点击会得到「未配置 ai.gateway.url」的明确提示而不是假成功；配置后一次点击产出 `KEY + PENDING` 候选，仍需人工复核进入统计（INV-04）。
 - **状态**：Accepted（2026-12-08，ExtractWorkerTest 4/4、抽取三测试类全绿、页面回归通过）。
+
+## D-14 AI 密钥只存本机 .env.ai.local
+
+- **背景**：MiMo 密钥曾以明文出现在会话中；需求要求可运行，但仓库是公开 Gitee，密钥一旦提交即等于泄露。
+- **决策**：`MIMO_API_KEY` 不写入任何受版本控制的文件、日志或接口响应；`scripts/start-demo.ps1` 启动时读取仓库根 `.env.ai.local`（已在 `.gitignore`），只补齐当前进程缺失的环境变量；该文件仅保留 `AI_PROVIDER/MIMO_MODEL/MIMO_API_KEY` 三行，权限归本机。
+- **后果**：重新克隆仓库默认走 stub（不联网亦可演示）；配置密钥只需本地新建该文件，无需改代码；提交前用 `git diff --cached | Select-String 'sk-'` 兜底扫描。
+- **状态**：Accepted（2026-12-10，真机抽取 3 个岗位产出 30 条候选、模型版本 `mimo-v2.6-flash`，仓库 grep 密钥 0 处）。

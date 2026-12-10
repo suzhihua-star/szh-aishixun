@@ -21,6 +21,24 @@ $mvn = 'C:\Users\suzhihua1\tools\apache-maven-3.9.9\bin\mvn.cmd'
 $env:JAVA_HOME = 'C:\Program Files\Java\jdk-21.0.12.1'
 $jwtSecret = 'industry-platform-local-dev-secret-2026'
 
+# 本机密钥：优先读仓库根目录 .env.ai.local（已 gitignore），不写进仓库、不进提交。
+$aiEnvFile = Join-Path $root '.env.ai.local'
+if (Test-Path $aiEnvFile) {
+  Get-Content $aiEnvFile -Encoding UTF8 | ForEach-Object {
+    $line = $_.Trim()
+    if ($line -and -not $line.StartsWith('#')) {
+      $idx = $line.IndexOf('=')
+      if ($idx -gt 0) {
+        $name = $line.Substring(0, $idx).Trim()
+        $value = $line.Substring($idx + 1).Trim()
+        if (-not [Environment]::GetEnvironmentVariable($name)) {
+          Set-Item -Path ("Env:" + $name) -Value $value
+        }
+      }
+    }
+  }
+}
+
 # AI：只有设置了 MIMO_API_KEY 才切到真实模型；未设置时 ai-service 用 stub（不联网）。
 if ($env:MIMO_API_KEY) {
   $env:AI_PROVIDER = 'mimo'

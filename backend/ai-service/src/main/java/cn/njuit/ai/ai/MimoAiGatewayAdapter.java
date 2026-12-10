@@ -52,6 +52,7 @@ public class MimoAiGatewayAdapter implements AiGateway {
     private final String apiKey;
     private final String model;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public MimoAiGatewayAdapter(
             @Value("${ai.mimo.base-url:https://api.xiaomimimo.com/v1}") String baseUrl,
             @Value("${ai.mimo.api-key:}") String apiKey,
@@ -180,7 +181,7 @@ public class MimoAiGatewayAdapter implements AiGateway {
                 }
                 double confidence = item.path("confidence").asDouble(0d);
                 confidence = Math.max(0d, Math.min(1d, confidence));
-                String category = item.path("category").asText("SKILL");
+                String category = normalizeCategory(item.path("category").asText(""));
                 candidates.add(new ExtractedCandidate(name, category, confidence));
             }
         }
@@ -191,6 +192,21 @@ public class MimoAiGatewayAdapter implements AiGateway {
     private String abbreviate(String text) {
         String oneLine = text.replaceAll("\\s+", " ");
         return oneLine.length() <= 120 ? oneLine : oneLine.substring(0, 120) + "...";
+    }
+
+    /**
+     * 提示词契约用 SKILL，库表 FIELD-154 只接受 TECH/TOOL/ENGINEERING/DOMAIN/GENERAL。
+     * 这里做一次显式映射，未知值落 GENERAL，避免 ENUM 截断导致整批抽取 500。
+     */
+    static String normalizeCategory(String raw) {
+        String value = raw == null ? "" : raw.trim().toUpperCase();
+        if ("SKILL".equals(value) || "TECH".equals(value) || "LANGUAGE".equals(value) || "FRAMEWORK".equals(value)) {
+            return "TECH";
+        }
+        if ("TOOL".equals(value) || "ENGINEERING".equals(value) || "DOMAIN".equals(value)) {
+            return value;
+        }
+        return "GENERAL";
     }
 
     private void sleepQuietly() {

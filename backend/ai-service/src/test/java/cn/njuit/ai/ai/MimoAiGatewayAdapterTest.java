@@ -107,6 +107,16 @@ class MimoAiGatewayAdapterTest {
         assertEquals(0, hits.get(), "没有 Key 时不应发起请求");
     }
 
+    @Test
+    void categorizesSkillAndUnknownForDbEnum() {
+        // 提示词契约写 SKILL，库表 ENUM 只收 TECH/TOOL/ENGINEERING/DOMAIN/GENERAL。
+        assertEquals("TECH", MimoAiGatewayAdapter.normalizeCategory("SKILL"));
+        assertEquals("TECH", MimoAiGatewayAdapter.normalizeCategory(" tech "));
+        assertEquals("ENGINEERING", MimoAiGatewayAdapter.normalizeCategory("engineering"));
+        assertEquals("GENERAL", MimoAiGatewayAdapter.normalizeCategory("框架类"));
+        assertEquals("GENERAL", MimoAiGatewayAdapter.normalizeCategory(null));
+    }
+
     private MimoAiGatewayAdapter adapter(String key) {
         return new MimoAiGatewayAdapter(objectMapper, new MimoPromptCatalog(null),
                 baseUrl, key, "mimo-v2.6-flash", 3000);
