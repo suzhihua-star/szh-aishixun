@@ -55,7 +55,8 @@ http.interceptors.response.use(
       if (body.code === 2001) {
         localStorage.removeItem(TOKEN_STORAGE_KEY)
       }
-      throw new ApiError(body.code, messageForCode(body.code), body.traceId)
+      // 后端 message 往往带具体窗口/范围，优先展示；映射文案只作兜底。
+      throw new ApiError(body.code, body.message?.trim() || messageForCode(body.code), body.traceId)
     }
     return response
   },
@@ -68,7 +69,7 @@ http.interceptors.response.use(
     // 有业务码时按业务码说明；否则按 HTTP 状态给统一文案，避免把英文异常抛给用户（T058）。
     const code = body?.code ?? status ?? -1
     const message = body?.code
-      ? messageForCode(body.code)
+      ? body.message?.trim() || messageForCode(body.code)
       : hintForHttp(status ?? -1).title
     return Promise.reject(new ApiError(code, message, body?.traceId))
   }

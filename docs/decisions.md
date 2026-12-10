@@ -109,3 +109,10 @@
 - **决策**：`POST /api/v1/extract/run` 只做入队并立即返回 `taskId`（QUEUED），由 ai-service 单线程后台执行器顺序消费；新增 `GET /api/v1/extract/tasks/{id}` 返回 `status/requested/processed/failed/pending`；`processed` 改为按岗位累加（`ExtractTaskService.advance`），候选条数不再参与进度；页面轮询并在按钮上显示「已处理 x/y」，失败时展示 `error_message`。
 - **后果**：5 个岗位实测提交 81ms、后台 5/5 完成；20 个岗位也不再超时。`ExtractRunService.run()` 保留同步等待语义供脚本/测试使用，页面走 `submit()`。
 - **状态**：Accepted（2026-12-10，`POST /extract/run?limit=5` 返回 taskId=11 QUEUED，轮询至 SUCCEEDED processed=5/5，pending=472；前端 typecheck 0、vitest 37 绿）。
+
+## D-16 热度分析快照：窗口留空回退数据范围，区域按全称容错，岗位级技能按全部招聘需求归集
+
+- **背景**：用户点「生成快照」只看到「没有关联批次 / 没有可展示数值」。现场排查出三层原因：① 页面上次填的 2026 年窗口与数据（2024-03-28～09-29）不重叠；② 区域输入「江苏」而库内存「江苏省」，城市同理；③ AI 按岗位抽取的技能 posting_id 为空，原视图按 posting 关联岗位，复核通过后仍进不了统计。
+- **决策**：`POST /stats/snapshots` 窗口留空时取该区域实际发布日期范围（findDateRange）；区域匹配同时接受全称与简称（CONCAT 省/市/自治区/市）；`v_eligible_job_skill` 改为岗位级视图，聚合 SQL 用 `jp.job_id = js.job_id` 把岗位级技能归集到该岗位的全部招聘需求（`COUNT(DISTINCT js.job_id)` 去重）；窗口与数据有交集但无已复核技能 → 409 并给出数据集范围与复核引导；窗口完全在数据范围外 → 合法空快照（页面显示 0，不报错）。
+- **后果**：江苏省/南京市默认窗口生成快照成功（2024-05-18～09-26，1 条已复核技能）；2023 年窗口返回空快照而不是报错；data-service 13 个测试类全绿。
+- **状态**：Accepted（2026-12-10，STAT202612101428310001 与 STAT202612101440170001；前端 typecheck 0、vitest 37 待复跑）。

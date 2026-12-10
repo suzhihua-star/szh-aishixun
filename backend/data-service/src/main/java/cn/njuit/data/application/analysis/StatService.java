@@ -40,8 +40,21 @@ public class StatService {
     @Transactional
     public StatSnapshotView build(String metricCode, String province, String city,
                                   LocalDate windowStart, LocalDate windowEnd, Long operatorId) {
-        if (metricCode == null || province == null || city == null || windowStart == null || windowEnd == null) {
-            throw new IllegalArgumentException("指标、区域与时间窗口均不能为空");
+        if (metricCode == null || province == null || city == null) {
+            throw new IllegalArgumentException("指标与区域不能为空");
+        }
+        // 窗口留空时回退到该区域招聘数据的实际范围：页面上不必先知道数据集覆盖哪几个月。
+        Map<String, Object> range = statMapper.findDateRange(province, city);
+        LocalDate dataStart = toDate(range == null ? null : range.get("minDate"));
+        LocalDate dataEnd = toDate(range == null ? null : range.get("maxDate"));
+        if (dataStart == null || dataEnd == null) {
+            throw new IllegalStateException("该区域还没有招聘数据，无法生成统计快照");
+        }
+        if (windowStart == null) {
+            windowStart = dataStart;
+        }
+        if (windowEnd == null) {
+            windowEnd = dataEnd;
         }
         if (windowEnd.isBefore(windowStart)) {
             throw new IllegalArgumentException("窗口结束不得早于开始");
@@ -66,6 +79,14 @@ public class StatService {
         statMapper.insertSnapshot(row);
 
         List<StatValue> values = compute(metricCode, province, city, start, end);
+        // 窗口与数据范围有交集却没有任何已复核技能 = 操作错误（提示去复核）；
+        // 窗口完全落在数据范围之外 = 合法的空快照，页面显示 0 而不是报错（StatSnapshotTest / AC-12）。
+        boolean overlapsData = !(windowEnd.isBefore(dataStart) || windowStart.isAfter(dataEnd));
+        if (values.isEmpty() && overlapsData) {
+            throw new IllegalStateException("窗口 " + start + " ~ " + end + " 内没有已复核的技能要求（INV-04）；"
+                    + "先到「技能复核」通过 AI 抽取结果，或留空窗口按数据集范围生成；数据集覆盖 "
+                    + dataStart + " ~ " + dataEnd);
+        }
         for (StatValue value : values) {
             statMapper.insertResult(row.getId(), value.getEntityType(), value.getEntityId(),
                     value.getRegionCode(), value.getPeriod(), value.getMetricValue(), value.getRankNo());
@@ -108,6 +129,24 @@ public class StatService {
                     end, ((Number) row.get("cnt")).doubleValue(), Integer.valueOf(rank)));
         }
         return values;
+    }
+
+    /** MyBatis 返回的可能是 java.sql.Date / LocalDate / 字符串，这里统一成 LocalDate。 */
+    private LocalDate toDate(Object value) {
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof LocalDate) {
+            return (LocalDate) value;
+        }
+        if (value instanceof java.sql.Date) {
+            return ((java.sql.Date) value).toLocalDate();
+        }
+        if (value instanceof java.util.Date) {
+            return new java.sql.Date(((java.util.Date) value).getTime()).toLocalDate();
+        }
+        String text = String.valueOf(value);
+        return LocalDate.parse(text.length() > 10 ? text.substring(0, 10) : text);
     }
 
     private String batchJson(String province, String city, String start, String end) {

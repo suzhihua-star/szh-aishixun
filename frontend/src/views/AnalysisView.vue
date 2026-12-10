@@ -9,10 +9,11 @@
           <option v-for="metric in METRICS" :key="metric.code" :value="metric.code">{{ metric.label }}</option>
         </select>
       </label>
-      <label>省份<input v-model.trim="form.province" placeholder="江苏" /></label>
-      <label>城市<input v-model.trim="form.city" placeholder="可选，如 南京" /></label>
+      <label>省份<input v-model.trim="form.province" placeholder="江苏省" /></label>
+      <label>城市<input v-model.trim="form.city" placeholder="南京" /></label>
       <label>窗口开始<input v-model="form.windowStart" type="date" /></label>
       <label>窗口结束<input v-model="form.windowEnd" type="date" /></label>
+      <p class="note form-note">窗口留空时按该区域招聘数据的实际发布日期范围生成；窗口内没有可统计的技能要求会直接提示，不会产出空快照。</p>
       <div class="form-actions"><button class="button" :disabled="store.loading">生成快照</button></div>
     </form>
 

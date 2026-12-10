@@ -45,6 +45,10 @@ public interface StatMapper {
                                   @Param("windowStart") String windowStart,
                                   @Param("windowEnd") String windowEnd);
 
+    /** 某区域招聘数据的实际发布日期范围（窗口留空时回退用）。 */
+    Map<String, Object> findDateRange(@Param("province") String province,
+                                      @Param("city") String city);
+
     /** 技能热度：技能 -> 去重岗位数。 */
     List<Map<String, Object>> aggregateSkillHeat(@Param("province") String province,
                                                  @Param("city") String city,

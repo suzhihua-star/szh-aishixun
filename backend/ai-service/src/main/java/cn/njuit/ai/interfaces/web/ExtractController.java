@@ -44,8 +44,10 @@ public class ExtractController {
     @PostMapping("/run")
     public ApiResponse<java.util.Map<String, Object>> run(
             @RequestParam(value = "limit", defaultValue = "5") int limit,
+            @RequestParam(value = "province", required = false) String province,
+            @RequestParam(value = "city", required = false) String city,
             @RequestHeader(value = "X-User-Id", defaultValue = "0") long operatorId) {
-        return ApiResponse.ok(extractRunService.submit(limit, operatorId));
+        return ApiResponse.ok(extractRunService.submit(limit, province, city, operatorId));
     }
 
     /** 抽取任务进度：processed/requested 按岗位计。 */

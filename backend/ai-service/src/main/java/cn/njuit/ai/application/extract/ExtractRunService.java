@@ -59,14 +59,35 @@ public class ExtractRunService {
      * @return taskId / requested / status / modelVersion
      */
     public Map<String, Object> submit(int limit, long operatorId) {
+        return submit(limit, null, null, operatorId);
+    }
+
+    /**
+     * 按区域选题：只挑该省/市下尚无抽取结果的岗位，便于按区域做统计快照演示。
+     */
+    public Map<String, Object> submit(int limit, String province, String city, long operatorId) {
         if (limit < 1 || limit > 50) {
             throw new IllegalArgumentException("单次抽取岗位数需在 1..50 之间");
         }
-        List<Long> jobIds = jdbcTemplate.queryForList(
-                "SELECT j.id FROM " + dataPrefix + "job j WHERE NOT EXISTS ("
-                        + " SELECT 1 FROM extract_result er WHERE er.job_id = j.id)"
-                        + " ORDER BY j.id DESC LIMIT ?",
-                Long.class, Integer.valueOf(limit));
+        StringBuilder sql = new StringBuilder("SELECT DISTINCT j.id FROM " + dataPrefix + "job j")
+                .append(" JOIN ").append(dataPrefix).append("job_posting jp ON jp.job_id = j.id")
+                .append(" WHERE NOT EXISTS (SELECT 1 FROM extract_result er WHERE er.job_id = j.id)");
+        List<Object> args = new java.util.ArrayList<Object>();
+        if (province != null && !province.trim().isEmpty()) {
+            sql.append(" AND (jp.region_province = ? OR jp.region_province = CONCAT(?, '省')")
+                    .append(" OR jp.region_province = CONCAT(?, '市') OR jp.region_province = CONCAT(?, '自治区'))");
+            for (int i = 0; i < 4; i++) {
+                args.add(province.trim());
+            }
+        }
+        if (city != null && !city.trim().isEmpty()) {
+            sql.append(" AND (jp.region_city = ? OR jp.region_city = CONCAT(?, '市'))");
+            args.add(city.trim());
+            args.add(city.trim());
+        }
+        sql.append(" ORDER BY j.id DESC LIMIT ?");
+        args.add(Integer.valueOf(limit));
+        List<Long> jobIds = jdbcTemplate.queryForList(sql.toString(), Long.class, args.toArray());
         if (jobIds.isEmpty()) {
             throw new IllegalStateException("没有待抽取的岗位：所有岗位都已有抽取结果");
         }

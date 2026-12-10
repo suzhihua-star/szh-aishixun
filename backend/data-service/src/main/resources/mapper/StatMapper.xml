@@ -57,10 +57,12 @@
     <select id="findSourceBatchIds" resultType="java.lang.Long">
         SELECT DISTINCT jp.batch_id
         FROM v_eligible_job_skill js
-        JOIN job_posting jp ON jp.id = js.posting_id
+        JOIN job_posting jp ON (js.posting_id IS NOT NULL AND jp.id = js.posting_id)
+                            OR (js.posting_id IS NULL AND jp.job_id = js.job_id)
         WHERE jp.publish_date BETWEEN #{windowStart} AND #{windowEnd}
-          AND jp.region_province = #{province}
-          AND jp.region_city = #{city}
+          AND (jp.region_province = #{province} OR jp.region_province = CONCAT(#{province}, '省')
+               OR jp.region_province = CONCAT(#{province}, '市') OR jp.region_province = CONCAT(#{province}, '自治区'))
+          AND (jp.region_city = #{city} OR jp.region_city = CONCAT(#{city}, '市'))
         ORDER BY jp.batch_id
     </select>
 
@@ -69,12 +71,22 @@
                COUNT(DISTINCT js.job_id)  AS cnt,
                MIN(jp.region_city)        AS regionCity
         FROM v_eligible_job_skill js
-        JOIN job_posting jp ON jp.id = js.posting_id
+        JOIN job_posting jp ON (js.posting_id IS NOT NULL AND jp.id = js.posting_id)
+                            OR (js.posting_id IS NULL AND jp.job_id = js.job_id)
         WHERE jp.publish_date BETWEEN #{windowStart} AND #{windowEnd}
-          AND jp.region_province = #{province}
-          AND jp.region_city = #{city}
+          AND (jp.region_province = #{province} OR jp.region_province = CONCAT(#{province}, '省')
+               OR jp.region_province = CONCAT(#{province}, '市') OR jp.region_province = CONCAT(#{province}, '自治区'))
+          AND (jp.region_city = #{city} OR jp.region_city = CONCAT(#{city}, '市'))
         GROUP BY js.skill_id
         ORDER BY cnt DESC, js.skill_id
+    </select>
+
+    <select id="findDateRange" resultType="java.util.Map">
+        SELECT MIN(publish_date) AS minDate, MAX(publish_date) AS maxDate
+        FROM job_posting
+        WHERE (region_province = #{province} OR region_province = CONCAT(#{province}, '省')
+               OR region_province = CONCAT(#{province}, '市') OR region_province = CONCAT(#{province}, '自治区'))
+          AND (region_city = #{city} OR region_city = CONCAT(#{city}, '市'))
     </select>
 
     <!-- 隔离/待补全等不可统计的技能要求数量：口径说明里展示，证明被排除而不是丢失（INV-09 / AC-24）。 -->
@@ -86,8 +98,9 @@
         JOIN enterprise e ON e.id = j.enterprise_id
         WHERE js.stat_eligible = 1
           AND jp.publish_date BETWEEN #{windowStart} AND #{windowEnd}
-          AND jp.region_province = #{province}
-          AND jp.region_city = #{city}
+          AND (jp.region_province = #{province} OR jp.region_province = CONCAT(#{province}, '省')
+               OR jp.region_province = CONCAT(#{province}, '市') OR jp.region_province = CONCAT(#{province}, '自治区'))
+          AND (jp.region_city = #{city} OR jp.region_city = CONCAT(#{city}, '市'))
           AND NOT (jp.status = 'ACTIVE' AND j.data_status = 'ACTIVE' AND e.data_status = 'ACTIVE')
     </select>
 </mapper>

@@ -168,7 +168,7 @@ export const useAnalysisStore = defineStore('analysis', {
     snapshot: null,
     loading: false,
     error: null,
-    filters: { metricCode: 'SKILL_HEAT', province: '江苏', city: '', windowStart: '', windowEnd: '' }
+    filters: { metricCode: 'SKILL_HEAT', province: '江苏省', city: '南京', windowStart: '', windowEnd: '' }
   }),
   getters: {
     values: (state): StatValueView[] =>
