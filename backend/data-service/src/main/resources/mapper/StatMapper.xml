@@ -62,7 +62,9 @@
         WHERE jp.publish_date BETWEEN #{windowStart} AND #{windowEnd}
           AND (jp.region_province = #{province} OR jp.region_province = CONCAT(#{province}, '省')
                OR jp.region_province = CONCAT(#{province}, '市') OR jp.region_province = CONCAT(#{province}, '自治区'))
+          <if test="city != null and city != ''">
           AND (jp.region_city = #{city} OR jp.region_city = CONCAT(#{city}, '市'))
+          </if>
         ORDER BY jp.batch_id
     </select>
 
@@ -76,7 +78,9 @@
         WHERE jp.publish_date BETWEEN #{windowStart} AND #{windowEnd}
           AND (jp.region_province = #{province} OR jp.region_province = CONCAT(#{province}, '省')
                OR jp.region_province = CONCAT(#{province}, '市') OR jp.region_province = CONCAT(#{province}, '自治区'))
+          <if test="city != null and city != ''">
           AND (jp.region_city = #{city} OR jp.region_city = CONCAT(#{city}, '市'))
+          </if>
         GROUP BY js.skill_id
         ORDER BY cnt DESC, js.skill_id
     </select>
@@ -86,7 +90,9 @@
         FROM job_posting
         WHERE (region_province = #{province} OR region_province = CONCAT(#{province}, '省')
                OR region_province = CONCAT(#{province}, '市') OR region_province = CONCAT(#{province}, '自治区'))
+          <if test="city != null and city != ''">
           AND (region_city = #{city} OR region_city = CONCAT(#{city}, '市'))
+          </if>
     </select>
 
     <!-- 隔离/待补全等不可统计的技能要求数量：口径说明里展示，证明被排除而不是丢失（INV-09 / AC-24）。 -->
@@ -100,7 +106,9 @@
           AND jp.publish_date BETWEEN #{windowStart} AND #{windowEnd}
           AND (jp.region_province = #{province} OR jp.region_province = CONCAT(#{province}, '省')
                OR jp.region_province = CONCAT(#{province}, '市') OR jp.region_province = CONCAT(#{province}, '自治区'))
+          <if test="city != null and city != ''">
           AND (jp.region_city = #{city} OR jp.region_city = CONCAT(#{city}, '市'))
+          </if>
           AND NOT (jp.status = 'ACTIVE' AND j.data_status = 'ACTIVE' AND e.data_status = 'ACTIVE')
     </select>
 </mapper>
