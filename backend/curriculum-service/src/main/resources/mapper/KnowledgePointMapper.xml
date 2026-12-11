@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.njuit.curriculum.persistence.KnowledgePointMapper">
+
+    <resultMap id="kpRow" type="cn.njuit.curriculum.persistence.KnowledgePointRow">
+        <id property="id" column="id"/>
+        <result property="kpCode" column="kp_code"/>
+        <result property="kpName" column="kp_name"/>
+        <result property="kpType" column="kp_type"/>
+        <result property="stage" column="stage"/>
+        <result property="difficulty" column="difficulty"/>
+        <result property="description" column="description"/>
+        <result property="status" column="status"/>
+    </resultMap>
+
+    <resultMap id="skillKpLink" type="cn.njuit.curriculum.persistence.SkillKpLinkRow">
+        <result property="kpId" column="kp_id"/>
+        <result property="skillId" column="skill_id"/>
+    </resultMap>
+
+    <select id="findAll" resultMap="kpRow">
+        SELECT id, kp_code, kp_name, kp_type, stage, difficulty, description, status
+        FROM curriculum_db.knowledge_point
+        WHERE status = 'ACTIVE'
+        <if test="keyword != null and keyword != ''">
+            AND (kp_code LIKE CONCAT('%', #{keyword}, '%')
+                 OR kp_name LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        ORDER BY kp_code
+    </select>
+
+    <select id="findById" resultMap="kpRow">
+        SELECT id, kp_code, kp_name, kp_type, stage, difficulty, description, status
+        FROM curriculum_db.knowledge_point
+        WHERE id = #{id}
+    </select>
+
+    <select id="findByCode" resultMap="kpRow">
+        SELECT id, kp_code, kp_name, kp_type, stage, difficulty, description, status
+        FROM curriculum_db.knowledge_point
+        WHERE kp_code = #{kpCode}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="kp.id" keyColumn="id">
+        INSERT INTO curriculum_db.knowledge_point
+            (kp_code, kp_name, kp_type, stage, difficulty, description, status)
+        VALUES
+            (#{kp.kpCode}, #{kp.kpName}, #{kp.kpType}, #{kp.stage}, #{kp.difficulty},
+             #{kp.description}, 'ACTIVE')
+    </insert>
+
+    <select id="findSkillLinksByKpIds" resultMap="skillKpLink">
+        SELECT kp_id, skill_id
+        FROM curriculum_db.skill_kp
+        WHERE kp_id IN
+        <foreach collection="kpIds" item="kpId" open="(" separator="," close=")">
+            #{kpId}
+        </foreach>
+        ORDER BY kp_id, skill_id
+    </select>
+
+    <insert id="insertSkillKp">
+        INSERT IGNORE INTO curriculum_db.skill_kp (skill_id, kp_id, mapping_source)
+        VALUES (#{skillId}, #{kpId}, 'MANUAL')
+    </insert>
+
+    <delete id="deleteSkillKp">
+        DELETE FROM curriculum_db.skill_kp
+        WHERE skill_id = #{skillId} AND kp_id = #{kpId}
+    </delete>
+</mapper>

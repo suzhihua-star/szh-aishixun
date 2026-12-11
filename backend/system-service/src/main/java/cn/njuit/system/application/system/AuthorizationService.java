@@ -5,6 +5,7 @@ import cn.njuit.system.security.PermissionCache;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -51,8 +52,14 @@ public class AuthorizationService {
     }
 
     private boolean isAuditorWrite(PermissionCache.Entry entry, String permissionCode) {
-        // 审计员只读：任何非 VIEW 类动作一律拒绝（AC-20 延伸）
-        return entry.getRoles().contains("AUDITOR") && !permissionCode.endsWith("_VIEW");
+        // 审计员只读：VIEW / EXPORT 放行，其余动作一律拒绝（AC-20、AC-22）。
+        // 权限码是种子数据里的小写 module_action（如 audit_view、audit_export），
+        // 早期实现按大写后缀判断，导致审计员连 audit_view 都被当成写权限拒绝。
+        if (!entry.getRoles().contains("AUDITOR")) {
+            return false;
+        }
+        String code = permissionCode == null ? "" : permissionCode.toUpperCase(Locale.ROOT);
+        return !(code.endsWith("_VIEW") || code.endsWith("_EXPORT"));
     }
 
     private PermissionCache.Entry load(long userId) {

@@ -8,15 +8,37 @@
         SELECT id FROM forecast_model WHERE model_code = #{modelCode} AND version = #{version} LIMIT 1
     </select>
 
+    <select id="findModel" resultType="java.util.Map">
+        SELECT id, model_code AS modelCode, model_name AS modelName, version AS modelVersion,
+               algorithm, note, status
+        FROM forecast_model
+        WHERE model_code = #{modelCode} AND version = #{version}
+        LIMIT 1
+    </select>
+
+    <select id="findModels" resultType="java.util.Map">
+        SELECT id, model_code AS modelCode, model_name AS modelName, version AS modelVersion,
+               algorithm, note, status
+        FROM forecast_model
+        WHERE status = 'ACTIVE'
+        ORDER BY id
+    </select>
+
     <insert id="insertSnapshot" 
             useGeneratedKeys="true" keyProperty="id">
         INSERT INTO forecast_snapshot (snapshot_no, model_id, scope, horizon_years, data_cutoff_date,
                                        source_batch_ids, row_count, snapshot_hash, status, created_by,
-                                       min_sample_note)
+                                       min_sample_note, analysis_note)
         VALUES (#{row.snapshotNo}, #{row.modelId}, CAST(#{row.scopeJson} AS JSON), #{row.horizonYears}, #{row.dataCutoffDate},
                 CAST(#{row.sourceBatchIdsJson} AS JSON), #{row.rowCount}, #{row.snapshotHash}, 'BUILT', #{row.createdBy},
-                #{row.minSampleNote})
+                #{row.minSampleNote}, #{row.analysisNote})
     </insert>
+
+    <update id="updateAnalysis">
+        UPDATE forecast_snapshot
+        SET analysis_note = #{analysisNote}
+        WHERE id = #{snapshotId}
+    </update>
 
     <insert id="insertSeries">
         INSERT INTO forecast_input_series (snapshot_id, entity_type, entity_id, region_code, period,
@@ -26,7 +48,7 @@
     </insert>
 
     <insert id="insertResult" 
-            useGeneratedKeys="true" keyProperty="id">
+            useGeneratedKeys="true" keyProperty="row.id">
         INSERT INTO forecast_result (snapshot_id, entity_type, entity_id, region_code, forecast_year,
                                      value, lower_bound, upper_bound, method_note, status, insufficient_flag)
         VALUES (#{row.snapshotId}, #{row.entityType}, #{row.entityId}, #{row.regionCode}, #{row.forecastYear},
@@ -53,42 +75,207 @@
     </insert>
 
     <select id="findResults" resultType="java.util.Map">
-        SELECT id, forecast_year AS forecastYear, value, lower_bound AS lowerBound,
-               upper_bound AS upperBound, status, insufficient_flag AS insufficientFlag,
-               method_note AS methodNote,
-               recompute_value AS recomputeValue, recompute_diff AS recomputeDiff
-        FROM forecast_result
-        WHERE snapshot_id = #{snapshotId}
-        ORDER BY forecast_year, id
+        SELECT fr.id, fr.forecast_year AS forecastYear, fr.value, fr.lower_bound AS lowerBound,
+               fr.upper_bound AS upperBound, fr.status, fr.insufficient_flag AS insufficientFlag,
+               fr.method_note AS methodNote,
+               fr.recompute_value AS recomputeValue, fr.recompute_diff AS recomputeDiff,
+               fr.entity_type AS entityType, fr.entity_id AS entityId, fr.region_code AS regionCode,
+               CASE fr.entity_type
+                   WHEN 'JOB' THEN j.job_name
+                   WHEN 'SKILL' THEN sk.skill_name
+                   ELSE fr.region_code
+               END AS entityName
+        FROM forecast_result fr
+        LEFT JOIN ${dataSchema}.job j ON fr.entity_type = 'JOB' AND j.id = fr.entity_id
+        LEFT JOIN ${dataSchema}.skill sk ON fr.entity_type = 'SKILL' AND sk.id = fr.entity_id
+        WHERE fr.snapshot_id = #{snapshotId}
+        ORDER BY fr.entity_type, fr.entity_id, fr.forecast_year
     </select>
 
     <select id="findSeries" resultType="java.util.Map">
+        SELECT entity_type AS entityType, entity_id AS entityId, region_code AS regionCode,
+               period, metric_value AS metricValue
+        FROM forecast_input_series
+        WHERE snapshot_id = #{snapshotId}
+        ORDER BY entity_type, entity_id, period
+    </select>
+
+    <select id="findSeriesForEntity" resultType="java.util.Map">
         SELECT period, metric_value AS metricValue
         FROM forecast_input_series
         WHERE snapshot_id = #{snapshotId}
+          AND entity_type = #{entityType}
+          AND entity_id = #{entityId}
+          AND region_code = #{regionCode}
         ORDER BY period
     </select>
 
+    <!--
+      queryHistory：多个 READY 快照可能覆盖同一周期。按周期取最新快照的一行，
+      避免同一月份重复计数把趋势拉偏；metric_code 限定同一指标，避免
+      SKILL_HEAT 与 SKILL_TREND 混在一起。
+    -->
     <select id="queryHistory" resultType="java.util.Map">
-        SELECT sr.period, sr.metric_value AS metricValue
-        FROM stat_result sr
-        JOIN stat_snapshot ss ON ss.id = sr.snapshot_id
-        WHERE sr.entity_type = #{entityType}
-          AND sr.entity_id = #{entityId}
-          AND sr.region_code = #{regionCode}
-          AND ss.status = 'READY'
-        ORDER BY sr.period
+        SELECT t.period, t.metric_value AS metricValue
+        FROM (
+            SELECT sr.period, sr.metric_value,
+                   ROW_NUMBER() OVER (PARTITION BY sr.period ORDER BY ss.id DESC, sr.id DESC) AS rn
+            FROM ${dataSchema}.stat_result sr
+            JOIN ${dataSchema}.stat_snapshot ss ON ss.id = sr.snapshot_id
+            WHERE sr.entity_type = #{entityType}
+              AND sr.entity_id = #{entityId}
+              AND sr.region_code = #{regionCode}
+              AND ss.status = 'READY'
+              AND ss.metric_code = #{metricCode}
+        ) t
+        WHERE t.rn = 1
+        ORDER BY t.period
+    </select>
+
+    <!-- 岗位/技能：同一周期可能出现在多个城市，排行口径为「跨城市合计」。 -->
+    <select id="queryHistoryAcrossRegions" resultType="java.util.Map">
+        SELECT t.period, SUM(t.metric_value) AS metricValue
+        FROM (
+            SELECT sr.entity_id, sr.period, sr.metric_value,
+                   ROW_NUMBER() OVER (PARTITION BY sr.entity_id, sr.region_code, sr.period
+                                      ORDER BY ss.id DESC, sr.id DESC) AS rn
+            FROM ${dataSchema}.stat_result sr
+            JOIN ${dataSchema}.stat_snapshot ss ON ss.id = sr.snapshot_id
+            WHERE sr.entity_type = #{entityType}
+              AND sr.entity_id = #{entityId}
+              AND ss.status = 'READY'
+              AND ss.metric_code = #{metricCode}
+        ) t
+        WHERE t.rn = 1
+        GROUP BY t.period
+        ORDER BY t.period
     </select>
 
     <select id="querySourceBatchJsons" resultType="java.lang.String">
         SELECT DISTINCT CAST(ss.source_batch_ids AS CHAR)
-        FROM stat_result sr
-        JOIN stat_snapshot ss ON ss.id = sr.snapshot_id
+        FROM ${dataSchema}.stat_result sr
+        JOIN ${dataSchema}.stat_snapshot ss ON ss.id = sr.snapshot_id
         WHERE sr.entity_type = #{entityType}
           AND sr.entity_id = #{entityId}
           AND sr.region_code = #{regionCode}
           AND ss.status = 'READY'
+          AND ss.metric_code = #{metricCode}
     </select>
+
+    <!-- 岗位候选：按岗位跨城市汇总；只统计至少 minPeriods 个可观测月份的岗位。 -->
+    <select id="findJobCandidates" resultType="java.util.Map">
+        WITH dedup AS (
+            SELECT sr.entity_id, sr.period, sr.metric_value,
+                   ROW_NUMBER() OVER (PARTITION BY sr.entity_id, sr.period
+                                      ORDER BY ss.id DESC, sr.id DESC) AS rn
+            FROM ${dataSchema}.stat_result sr
+            JOIN ${dataSchema}.stat_snapshot ss ON ss.id = sr.snapshot_id
+            WHERE sr.entity_type = 'JOB' AND ss.status = 'READY' AND ss.metric_code = 'JOB_HEAT'
+        ),
+        agg AS (
+            SELECT entity_id, period, SUM(metric_value) AS metric_value
+            FROM dedup WHERE rn = 1 GROUP BY entity_id, period
+        ),
+        stat AS (
+            SELECT entity_id, COUNT(*) AS observedPeriods, MAX(period) AS lastPeriod
+            FROM agg GROUP BY entity_id
+        )
+        SELECT s.entity_id AS entityId, j.job_name AS entityName, s.observedPeriods,
+               DATE_FORMAT(s.lastPeriod, '%Y-%m') AS lastPeriod, a.metric_value AS lastValue,
+               vol.total_value AS totalValue
+        FROM stat s
+        JOIN agg a ON a.entity_id = s.entity_id AND a.period = s.lastPeriod
+        JOIN (SELECT entity_id, SUM(metric_value) AS total_value FROM agg GROUP BY entity_id) vol
+             ON vol.entity_id = s.entity_id
+        JOIN ${dataSchema}.job j ON j.id = s.entity_id
+        WHERE s.observedPeriods &gt;= #{minPeriods}
+        ORDER BY totalValue DESC, s.entity_id
+        LIMIT #{limit}
+    </select>
+
+    <!-- 技能候选：口径同岗位，按技能跨城市汇总。 -->
+    <select id="findSkillCandidates" resultType="java.util.Map">
+        WITH dedup AS (
+            SELECT sr.entity_id, sr.period, sr.metric_value,
+                   ROW_NUMBER() OVER (PARTITION BY sr.entity_id, sr.period
+                                      ORDER BY ss.id DESC, sr.id DESC) AS rn
+            FROM ${dataSchema}.stat_result sr
+            JOIN ${dataSchema}.stat_snapshot ss ON ss.id = sr.snapshot_id
+            WHERE sr.entity_type = 'SKILL' AND ss.status = 'READY' AND ss.metric_code = 'SKILL_HEAT'
+        ),
+        agg AS (
+            SELECT entity_id, period, SUM(metric_value) AS metric_value
+            FROM dedup WHERE rn = 1 GROUP BY entity_id, period
+        ),
+        stat AS (
+            SELECT entity_id, COUNT(*) AS observedPeriods, MAX(period) AS lastPeriod
+            FROM agg GROUP BY entity_id
+        )
+        SELECT s.entity_id AS entityId, sk.skill_name AS entityName, s.observedPeriods,
+               DATE_FORMAT(s.lastPeriod, '%Y-%m') AS lastPeriod, a.metric_value AS lastValue,
+               vol.total_value AS totalValue
+        FROM stat s
+        JOIN agg a ON a.entity_id = s.entity_id AND a.period = s.lastPeriod
+        JOIN (SELECT entity_id, SUM(metric_value) AS total_value FROM agg GROUP BY entity_id) vol
+             ON vol.entity_id = s.entity_id
+        JOIN ${dataSchema}.skill sk ON sk.id = s.entity_id
+        WHERE s.observedPeriods &gt;= #{minPeriods}
+        ORDER BY totalValue DESC, s.entity_id
+        LIMIT #{limit}
+    </select>
+
+    <!-- 区域候选：entity_id 固定 0，region_code 即区域名。 -->
+    <select id="findRegionCandidates" resultType="java.util.Map">
+        WITH dedup AS (
+            SELECT sr.region_code, sr.period, sr.metric_value,
+                   ROW_NUMBER() OVER (PARTITION BY sr.region_code, sr.period
+                                      ORDER BY ss.id DESC, sr.id DESC) AS rn
+            FROM ${dataSchema}.stat_result sr
+            JOIN ${dataSchema}.stat_snapshot ss ON ss.id = sr.snapshot_id
+            WHERE sr.entity_type = 'REGION' AND sr.entity_id = 0
+              AND ss.status = 'READY' AND ss.metric_code = 'POSTING_TREND'
+              <if test="city != null and city != ''">
+              AND sr.region_code = #{city}
+              </if>
+              <if test="(city == null or city == '') and province != null and province != ''">
+              AND sr.region_code = #{province}
+              </if>
+        ),
+        stat AS (
+            SELECT region_code, COUNT(*) AS observedPeriods, MAX(period) AS lastPeriod
+            FROM dedup WHERE rn = 1 GROUP BY region_code
+        )
+        SELECT 0 AS entityId, s.region_code AS entityName, s.observedPeriods,
+               DATE_FORMAT(s.lastPeriod, '%Y-%m') AS lastPeriod, d.metric_value AS lastValue
+        FROM stat s
+        JOIN dedup d ON d.region_code = s.region_code AND d.period = s.lastPeriod AND d.rn = 1
+        WHERE s.observedPeriods &gt;= #{minPeriods}
+        ORDER BY d.metric_value DESC
+        LIMIT #{limit}
+    </select>
+
+    <insert id="insertEval">
+        INSERT INTO forecast_eval (model_id, snapshot_id, eval_method, mae, mape, rmse,
+                                   backtest_scope, diff_from_published, evaluated_at, evaluated_by)
+        VALUES (#{modelId}, #{snapshotId}, #{evalMethod}, #{mae}, #{mape}, #{rmse},
+                CAST(#{backtestScope} AS JSON), NULL, CURRENT_TIMESTAMP(3),
+                COALESCE(#{evaluatedBy}, 0))
+    </insert>
+
+    <select id="findEval" resultType="java.util.Map">
+        SELECT eval_method AS evalMethod, mae, mape, rmse, backtest_scope AS backtestScope,
+               evaluated_at AS evaluatedAt
+        FROM forecast_eval
+        WHERE snapshot_id = #{snapshotId}
+        ORDER BY id DESC
+        LIMIT 1
+    </select>
+
+    <update id="updateModelEval">
+        UPDATE forecast_model
+        SET eval_metric = CAST(#{evalJson} AS JSON), trained_at = CURRENT_TIMESTAMP(3)
+        WHERE id = #{modelId}
+    </update>
 
     <select id="findAlertByResult" resultType="java.util.Map">
         SELECT alert_type AS alertType, entity_type AS entityType, entity_id AS entityId,
@@ -99,11 +286,75 @@
         LIMIT 1
     </select>
 
+    <!-- 快照管理：按维度/状态/关键词筛选；DELETED 仍保留在列表里供追溯（INV-06）。 -->
+    <select id="findSnapshotSummaries" resultType="cn.njuit.ai.application.forecast.ForecastSnapshotSummary">
+        SELECT fs.id AS snapshotId, fs.snapshot_no AS snapshotNo,
+               JSON_UNQUOTE(JSON_EXTRACT(fs.scope, '$.entityType')) AS entityType,
+               JSON_UNQUOTE(JSON_EXTRACT(fs.scope, '$.regionCode')) AS regionCode,
+               fs.label, fs.horizon_years AS horizonYears, fs.status,
+               fs.data_cutoff_date AS dataCutoff, fs.created_at AS createdAt,
+               fs.created_by AS createdBy, fs.deleted_at AS deletedAt, fs.row_count AS rowCount,
+               fm.model_code AS modelCode, fm.model_name AS modelName, fm.version AS modelVersion,
+               (SELECT COUNT(*) FROM alert a
+                  JOIN forecast_result r ON r.id = a.forecast_result_id
+                 WHERE r.snapshot_id = fs.id AND a.status IN ('OPEN', 'ACKED')) AS alertCount,
+               (SELECT fe.mape FROM forecast_eval fe
+                 WHERE fe.snapshot_id = fs.id
+                 ORDER BY fe.id DESC LIMIT 1) AS evaluationMape
+        FROM forecast_snapshot fs
+        LEFT JOIN forecast_model fm ON fm.id = fs.model_id
+        <where>
+            <if test="entityType != null and entityType != ''">
+                JSON_UNQUOTE(JSON_EXTRACT(fs.scope, '$.entityType')) = #{entityType}
+            </if>
+            <if test="status != null and status != ''">
+                AND fs.status = #{status}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (fs.snapshot_no LIKE CONCAT('%', #{keyword}, '%')
+                     OR fs.label LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+        ORDER BY fs.id DESC
+        LIMIT #{limit}
+    </select>
+
+    <update id="renameSnapshot">
+        UPDATE forecast_snapshot
+        SET label = #{label}
+        WHERE id = #{snapshotId} AND status != 'DELETED'
+    </update>
+
+    <update id="markSnapshotDeleted">
+        UPDATE forecast_snapshot
+        SET status = 'DELETED', deleted_by = #{operatorId}, deleted_at = NOW(3)
+        WHERE id = #{snapshotId} AND status != 'DELETED'
+    </update>
+
+    <update id="invalidateResults">
+        UPDATE forecast_result
+        SET status = 'INVALID'
+        WHERE snapshot_id = #{snapshotId} AND status != 'INVALID'
+    </update>
+
+    <update id="closeAlertsForSnapshot">
+        UPDATE alert a
+        JOIN forecast_result r ON r.id = a.forecast_result_id
+        SET a.status = 'CLOSED', a.closed_by = #{operatorId}, a.closed_at = NOW(3),
+            a.close_reason = #{reason}
+        WHERE r.snapshot_id = #{snapshotId} AND a.status IN ('OPEN', 'ACKED')
+    </update>
+
     <select id="findSnapshot" resultType="java.util.Map">
-        SELECT id, snapshot_no AS snapshotNo, model_id AS modelId, horizon_years AS horizonYears,
-               row_count AS rowCount, status, snapshot_hash AS snapshotHash
-        FROM forecast_snapshot
-        WHERE id = #{id}
+        SELECT fs.id, fs.snapshot_no AS snapshotNo, fs.model_id AS modelId,
+               fm.model_code AS modelCode, fm.model_name AS modelName, fm.version AS modelVersion,
+               fs.horizon_years AS horizonYears, fs.row_count AS rowCount, fs.status, fs.label,
+               fs.created_by AS createdBy, fs.deleted_at AS deletedAt,
+               fs.snapshot_hash AS snapshotHash, fs.analysis_note AS analysisNote,
+               fs.scope AS scopeJson
+        FROM forecast_snapshot fs
+        LEFT JOIN forecast_model fm ON fm.id = fs.model_id
+        WHERE fs.id = #{id}
     </select>
 
     <select id="findAlerts" resultType="java.util.Map">
@@ -131,4 +382,11 @@
         SET status = #{status}, closed_by = #{closedBy}, closed_at = NOW(3), close_reason = #{reason}
         WHERE id = #{id} AND status IN ('OPEN', 'ACKED')
     </update>
+
+    <select id="findLatestPublishedId" resultType="java.lang.Long">
+        SELECT id FROM forecast_result
+        WHERE status = 'PUBLISHED'
+        ORDER BY id DESC
+        LIMIT 1
+    </select>
 </mapper>

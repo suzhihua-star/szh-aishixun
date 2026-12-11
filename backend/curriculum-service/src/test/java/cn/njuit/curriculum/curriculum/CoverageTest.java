@@ -2,13 +2,18 @@ package cn.njuit.curriculum.curriculum;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import cn.njuit.curriculum.CurriculumServiceApplication;
 import cn.njuit.curriculum.application.curriculum.CourseCoverageView;
+import cn.njuit.curriculum.application.curriculum.CourseCreateCommand;
+import cn.njuit.curriculum.application.curriculum.CourseKpAddCommand;
 import cn.njuit.curriculum.application.curriculum.CourseService;
 import cn.njuit.curriculum.application.curriculum.CoverageGap;
 import cn.njuit.curriculum.application.curriculum.CoverageItem;
+import cn.njuit.curriculum.application.curriculum.DuplicateCourseException;
+import cn.njuit.curriculum.persistence.CourseRow;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -121,6 +126,78 @@ class CoverageTest {
             thrown = true;
         }
         assertTrue(thrown);
+    }
+
+    @Test
+    void ac17CreatingCourseRegistersInitialKnowledgePoints() {
+        CourseCreateCommand command = new CourseCreateCommand();
+        command.setCourseCode("se-401");
+        command.setCourseName("软件测试");
+        command.setCredit(new java.math.BigDecimal("3.0"));
+        command.setHours(48);
+        command.setDescription("测试设计与自动化");
+        command.setKpIds(Arrays.asList(kpId("KP-TEST"), kpId("KP-DEPLOY")));
+
+        CourseRow created = courseService.create(command, 1L);
+
+        assertEquals("SE-401", created.getCourseCode());
+        assertEquals("软件测试", created.getCourseName());
+        assertTrue(created.getId() > 0);
+        CourseCoverageView view = courseService.coverage(created.getId());
+        assertEquals(2, view.getCovered().size());
+        List<String> codes = view.getCovered().stream().map(CoverageItem::getKpCode).collect(Collectors.toList());
+        assertTrue(codes.contains("KP-TEST") && codes.contains("KP-DEPLOY"));
+        assertEquals(2, view.getSkillIds().size());
+        assertTrue(view.getSkillIds().containsAll(Arrays.asList(102L, 103L)));
+    }
+
+    @Test
+    void ac17DuplicateCourseCodeIsRejected() {
+        CourseCreateCommand command = new CourseCreateCommand();
+        command.setCourseCode("se-101");
+        command.setCourseName("重复课程");
+
+        assertThrows(DuplicateCourseException.class, () -> courseService.create(command, 1L));
+    }
+
+    @Test
+    void ac17InvalidCourseCodeIsRejected() {
+        CourseCreateCommand command = new CourseCreateCommand();
+        command.setCourseCode("401");
+        command.setCourseName("非法课程号");
+
+        assertThrows(IllegalArgumentException.class, () -> courseService.create(command, 1L));
+    }
+
+    @Test
+    void ac17ExistingCourseCanAddKnowledgePointsIdempotently() {
+        CourseKpAddCommand command = new CourseKpAddCommand();
+        command.setKpIds(Arrays.asList(kpId("KP-DEPLOY"), kpId("KP-DEPLOY")));
+
+        CourseCoverageView view = courseService.addKnowledgePoints(courseId, command, 1L);
+
+        assertEquals(3, view.getCovered().size());
+        assertTrue(view.getGaps().isEmpty());
+        assertEquals(3, view.getSkillIds().size());
+        CoverageItem deploy = view.getCovered().stream()
+                .filter(item -> "KP-DEPLOY".equals(item.getKpCode()))
+                .findFirst()
+                .orElseThrow(AssertionError::new);
+        assertEquals("PARTIAL", deploy.getCoverageLevel());
+
+        CourseCoverageView again = courseService.addKnowledgePoints(courseId, command, 1L);
+        assertEquals(3, again.getCovered().size());
+        assertEquals(3, again.getSkillIds().size());
+    }
+
+    @Test
+    void ac17AddingUnknownKnowledgePointIsRejectedWithoutPartialWrite() {
+        CourseKpAddCommand command = new CourseKpAddCommand();
+        command.setKpIds(Arrays.asList(kpId("KP-DEPLOY"), 999999L));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> courseService.addKnowledgePoints(courseId, command, 1L));
+        assertEquals(2, courseService.coverage(courseId).getCovered().size());
     }
 
     @Test

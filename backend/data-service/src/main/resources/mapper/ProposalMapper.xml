@@ -74,17 +74,25 @@
     </select>
 
     <select id="projects" resultType="java.util.HashMap">
-        SELECT item_name AS itemName, description, deliverable, status, sort_no AS sortNo
+        SELECT id, item_name AS itemName, description, deliverable,
+               due_date AS dueDate, owner_id AS ownerId, status, sort_no AS sortNo
         FROM project_item
         WHERE proposal_id = #{proposalId}
         ORDER BY sort_no, id
     </select>
 
+    <update id="updateProject">
+        UPDATE project_item
+        SET item_name = #{command.itemName},
+            description = #{command.description},
+            deliverable = #{command.deliverable},
+            due_date = #{command.dueDate},
+            owner_id = #{command.ownerId},
+            status = #{command.status}
+        WHERE id = #{projectId} AND proposal_id = #{proposalId}
+    </update>
+
     <select id="latestReadySnapshotId" resultType="java.lang.Long">
         SELECT id FROM stat_snapshot WHERE status = 'READY' ORDER BY id DESC LIMIT 1
-    </select>
-
-    <select id="latestPublishedForecastId" resultType="java.lang.Long">
-        SELECT id FROM forecast_result WHERE status = 'PUBLISHED' ORDER BY id DESC LIMIT 1
     </select>
 </mapper>

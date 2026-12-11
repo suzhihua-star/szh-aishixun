@@ -1,5 +1,6 @@
 package cn.njuit.data.persistence;
 
+import cn.njuit.data.application.proposal.ProjectUpdateCommand;
 import cn.njuit.data.application.proposal.ProposalRow;
 import cn.njuit.data.application.proposal.ProposalView;
 
@@ -40,7 +41,8 @@ public interface ProposalMapper {
 
     List<Map<String, Object>> projects(@Param("proposalId") long proposalId);
 
-    Long latestReadySnapshotId();
+    int updateProject(@Param("proposalId") long proposalId, @Param("projectId") long projectId,
+            @Param("command") ProjectUpdateCommand command);
 
-    Long latestPublishedForecastId();
+    Long latestReadySnapshotId();
 }

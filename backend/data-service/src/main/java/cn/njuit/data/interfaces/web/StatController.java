@@ -1,8 +1,10 @@
 package cn.njuit.data.interfaces.web;
 
 import cn.njuit.data.application.analysis.StatService;
+import cn.njuit.data.application.analysis.StatSnapshotSummary;
 import cn.njuit.data.application.analysis.StatSnapshotView;
 import cn.njuit.common.web.ApiResponse;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -11,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
+import java.util.List;
 
 /**
  * 统计快照接口（实现来源：T032）。
@@ -34,6 +37,17 @@ public class StatController {
     @GetMapping("/snapshots/{id}")
     public ApiResponse<StatSnapshotView> get(@PathVariable("id") Long id) {
         return ApiResponse.ok(statService.load(id));
+    }
+
+    @GetMapping("/snapshots")
+    public ApiResponse<List<StatSnapshotSummary>> list() {
+        return ApiResponse.ok(statService.list());
+    }
+
+    @DeleteMapping("/snapshots/{id}")
+    public ApiResponse<Void> delete(@PathVariable("id") Long id) {
+        statService.delete(id);
+        return ApiResponse.ok();
     }
 
     /** 请求体：窗口日期用 ISO 格式（yyyy-MM-dd）。 */

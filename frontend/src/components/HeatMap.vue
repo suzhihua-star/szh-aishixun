@@ -8,7 +8,7 @@
         <thead>
           <tr>
             <th class="heat-corner">对象</th>
-            <th v-for="period in periods" :key="period">{{ period }}</th>
+            <th v-for="period in periods" :key="period">{{ formatPeriod(period) }}</th>
           </tr>
         </thead>
         <tbody>
@@ -25,6 +25,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatPeriod } from '../stores/analysis'
 import type { HeatRow } from '../stores/analysis'
 
 defineProps<{ rows: HeatRow[]; periods: string[] }>()

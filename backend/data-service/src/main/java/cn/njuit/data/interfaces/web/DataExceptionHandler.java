@@ -3,6 +3,7 @@ package cn.njuit.data.interfaces.web;
 import cn.njuit.common.web.ApiResponse;
 import cn.njuit.common.web.ErrorCode;
 import cn.njuit.data.application.ingest.ImportRejectedException;
+import cn.njuit.data.application.proposal.ProposalEvidenceException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -33,5 +34,12 @@ public class DataExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleIllegalState(IllegalStateException ex) {
         return ResponseEntity.status(ErrorCode.STATE_CONFLICT.httpStatus())
                 .body(ApiResponse.error(ErrorCode.STATE_CONFLICT, ex.getMessage()));
+    }
+
+    /** 年度建议缺少统计快照或已发布预测：映射 3104，前端给出可执行提示。 */
+    @ExceptionHandler(ProposalEvidenceException.class)
+    public ResponseEntity<ApiResponse<Void>> handleProposalEvidence(ProposalEvidenceException ex) {
+        return ResponseEntity.status(ErrorCode.EVIDENCE_INSUFFICIENT.httpStatus())
+                .body(ApiResponse.error(ErrorCode.EVIDENCE_INSUFFICIENT, ex.getMessage()));
     }
 }

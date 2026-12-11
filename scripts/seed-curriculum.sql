@@ -34,7 +34,21 @@ VALUES ('KP-01', '变量与类型', 'KNOWLEDGE', 'CODING', 'BASIC', 'ACTIVE'),
        ('KP-03', 'SQL 查询', 'SKILL', 'CODING', 'INTERMEDIATE', 'ACTIVE'),
        ('KP-04', '索引与执行计划', 'KNOWLEDGE', 'CODING', 'ADVANCED', 'ACTIVE'),
        ('KP-05', '事务与锁', 'KNOWLEDGE', 'CODING', 'ADVANCED', 'ACTIVE'),
-       ('KP-06', '单元测试', 'ENGINEERING', 'TESTING', 'INTERMEDIATE', 'ACTIVE');
+       ('KP-06', '单元测试', 'ENGINEERING', 'TESTING', 'INTERMEDIATE', 'ACTIVE'),
+       ('KP-07', '需求分析', 'KNOWLEDGE', 'REQUIREMENT', 'INTERMEDIATE', 'ACTIVE'),
+       ('KP-08', '用例建模', 'TOOL', 'REQUIREMENT', 'INTERMEDIATE', 'ACTIVE'),
+       ('KP-09', '系统设计', 'KNOWLEDGE', 'DESIGN', 'INTERMEDIATE', 'ACTIVE'),
+       ('KP-10', '设计模式', 'KNOWLEDGE', 'DESIGN', 'ADVANCED', 'ACTIVE'),
+       ('KP-11', 'Git 协作', 'TOOL', 'CODING', 'BASIC', 'ACTIVE'),
+       ('KP-12', '代码评审', 'ENGINEERING', 'CODING', 'INTERMEDIATE', 'ACTIVE'),
+       ('KP-13', 'REST API 设计', 'SKILL', 'DESIGN', 'INTERMEDIATE', 'ACTIVE'),
+       ('KP-14', '单元测试框架', 'TOOL', 'TESTING', 'BASIC', 'ACTIVE'),
+       ('KP-15', '接口自动化测试', 'SKILL', 'TESTING', 'INTERMEDIATE', 'ACTIVE'),
+       ('KP-16', '性能测试', 'SKILL', 'TESTING', 'ADVANCED', 'ACTIVE'),
+       ('KP-17', 'CI/CD 流水线', 'ENGINEERING', 'DEPLOY', 'INTERMEDIATE', 'ACTIVE'),
+       ('KP-18', '容器化部署', 'TOOL', 'DEPLOY', 'INTERMEDIATE', 'ACTIVE'),
+       ('KP-19', '日志与监控', 'ENGINEERING', 'MAINTENANCE', 'INTERMEDIATE', 'ACTIVE'),
+       ('KP-20', '缺陷定位与修复', 'SKILL', 'MAINTENANCE', 'ADVANCED', 'ACTIVE');
 
 INSERT IGNORE INTO curriculum_db.course_kp (course_id, kp_id, coverage_level)
 SELECT c.id, k.id, 'FULL'

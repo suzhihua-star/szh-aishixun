@@ -38,6 +38,10 @@ public class ReviewService {
     @Transactional
     public void approve(long resultId, long reviewerId) {
         Map<String, Object> row = requirePending(resultId);
+        // 岗位重导后 id 会变，旧结果若直接写 job_skill 会触发外键 500；提前给出可操作的业务提示。
+        if (!jobExists(toLong(row.get("job_id")))) {
+            throw new IllegalArgumentException("岗位数据已更新，该条抽取结果已失效，请驳回后重新抽取");
+        }
         Long skillId = resolveSkill(row, reviewerId);
         jdbcTemplate.update("UPDATE extract_result SET review_status = 'APPROVED', skill_id = ?, reviewed_by = ?,"
                         + " reviewed_at = CURRENT_TIMESTAMP(3) WHERE id = ?",
@@ -126,7 +130,8 @@ public class ReviewService {
     private void syncJobSkill(Map<String, Object> row, Long skillId, String reviewStatus, long reviewerId, String note) {
         Long jobId = toLong(row.get("job_id"));
         Long postingId = toLong(row.get("posting_id"));
-        if (jobId == null || skillId == null) {
+        if (jobId == null || skillId == null || !jobExists(jobId)) {
+            // 岗位已不存在时无 job_skill 可同步；驳回仍要保留结果本身。
             return;
         }
         Object confidence = row.get("confidence");
@@ -152,5 +157,14 @@ public class ReviewService {
 
     private Long toLong(Object value) {
         return value == null ? null : Long.valueOf(((Number) value).longValue());
+    }
+
+    private boolean jobExists(Long jobId) {
+        if (jobId == null) {
+            return false;
+        }
+        Integer count = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM " + dataPrefix + "job WHERE id = ?", Integer.class, jobId);
+        return count != null && count.intValue() > 0;
     }
 }

@@ -1,5 +1,6 @@
 package cn.njuit.ai.interfaces.web;
 
+import cn.njuit.ai.application.forecast.AiUnavailableException;
 import cn.njuit.common.web.ApiResponse;
 import cn.njuit.common.web.ErrorCode;
 import org.springframework.http.ResponseEntity;
@@ -26,6 +27,12 @@ public class AiExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleNotFound(NoSuchElementException ex) {
         return ResponseEntity.status(ErrorCode.NOT_FOUND.httpStatus())
                 .body(ApiResponse.error(ErrorCode.NOT_FOUND, ex.getMessage()));
+    }
+
+    @ExceptionHandler(AiUnavailableException.class)
+    public ResponseEntity<ApiResponse<Void>> handleAiUnavailable(AiUnavailableException ex) {
+        return ResponseEntity.status(ErrorCode.AI_UNAVAILABLE.httpStatus())
+                .body(ApiResponse.error(ErrorCode.AI_UNAVAILABLE, ex.getMessage()));
     }
 
     @ExceptionHandler(IllegalStateException.class)

@@ -361,7 +361,7 @@
   position: relative;
 }
 
-.nav-item.router-link-active::after {
+.nav-item.active::after {
   content: '';
   position: absolute;
   right: 10px;

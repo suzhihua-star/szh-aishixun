@@ -1,11 +1,11 @@
-﻿# tasks.md — 任务拆解
+# tasks.md — 任务拆解
 
 | 项 | 内容 |
 |---|---|
 | 项目 | 产业数据库与人才需求预测系统 |
-| 版本 | v0.5（2026-12-03，登录页品牌化与代理修复，T053/T054 已交付） |
-| 状态 | 执行中（T001–T054 已完成；B1 已裁决：按实现拆全量） |
-| 输入 | `spec.md` v0.5、`plan.md` v0.5、`db-design.md` v0.4、`constitution.md`、`AGENTS.md`、`docs/api-contract.md`、`docs/prompts/ai-business-prompts.md` |
+| 版本 | v0.7（2026-12-11，知识点自由新增与联动 AC-29 已交付） |
+| 状态 | 全部完成（T001–T084；B1 已裁决：按实现拆全量） |
+| 输入 | `spec.md` v0.7、`plan.md` v0.6、`db-design.md` v0.4、`constitution.md`、`AGENTS.md`、`docs/api-contract.md`、`docs/prompts/ai-business-prompts.md` |
 | 执行 | 用 `code-execute` 按 `TASK_ID` 区间执行（如 `T001–T011`） |
 
 ## 0. 前置预检报告
@@ -13,7 +13,7 @@
 | 项 | 结论 |
 |---|---|
 | 数据规模 | 首期 13,464 条（智联招聘数据库 2024：13,464 行 × 19 列，2024-03-28～09-29；企业 1,931、岗位 8,769）；预测深度 1–2 年年度 |
-| 一致性 | spec 27 条 AC 与 plan §5 的 27 条映射一一对应；38 张表覆盖 5 个服务与 4 个 schema，无孤儿表；plan 与 db-design 无冲突。**B1 已裁决**：首版含实现，`spec.md` ASM-01 已改为「已裁决」 |
+| 一致性 | spec 29 条 AC 与 plan §5 的 28 条映射一一对应（AC-29 为本轮新增，plan 待补行）；38 张表覆盖 5 个服务与 4 个 schema，无孤儿表；plan 与 db-design 无冲突。**B1 已裁决**：首版含实现，`spec.md` ASM-01 已改为「已裁决」 |
 | 技术栈 | Java 8、Spring Boot 2.7.18、Spring Cloud Alibaba 2021.0.5.0、OpenFeign、Nacos 2.2.x、XXL-Job 2.4（首版不引 MQ，异步走 DB 任务表）、MyBatis 3.5.13、MySQL 8.0/InnoDB/utf8mb4、Flyway 9、EasyExcel 3.3.5、Testcontainers 1.19；Vue 3.4、TypeScript 5.3、Vite 5、Pinia 2、Node 18 |
 | 工作目录 | 项目根目录 `F:\dsh\AI实训`；下文文件路径均相对该目录 |
 | 前后端边界 | 后端 `backend/` 多模块（`common`、`gateway`、`system-service`、`data-service`、`ai-service`、`curriculum-service`、`contract-test`），Java 包根 `cn.njuit.<svc>`；前端 `frontend/`；共享契约 `docs/api/contract.json`；前端 Mock 目录暂定 `frontend/src/mocks/`（**待确认**） |
@@ -598,6 +598,51 @@
   - **说明**：卡片原写 `DatasetImporter`/`FieldNormalizer`，实际按职责拆为 Taxonomy（纯函数）+ Reader（POI）+ Service（编排），复用既有 ingest 准入与追溯链路。
   - **来源**：`spec.md#AC-27`、`db-design.md#6.1-B`
 
+- [x] **T079** `[AC-28]` `[Phase 3]` `[Size: M]` 编写账号新增/停用的集成测试（TDD 红灯）。
+  - **文件**：`backend/system-service/src/test/java/cn/njuit/system/system/UserAdminTest.java`（12 例，含 4 例 MockMvc 接口映射）
+  - **依赖**：T008、T042
+  - **验证**：`mvn -f backend/pom.xml -pl system-service -am test -Dtest=UserAdminTest -Dsurefire.failIfNoSpecifiedTests=false`（JAVA_HOME=JDK21）；首跑逐条失败
+  - **完成判据**：覆盖 AC-28 全部 Then——BCrypt 存储、`PERM_GRANT`/`PERM_REVOKE` 审计、逻辑删除与角色收回、重复账号 409、不能停用自己、不能停用最后一个系统管理员、非系统管理员 403、未知用户 404
+  - **来源**：`spec.md#REQ-14, AC-28`
+
+- [x] **T080** `[AC-28]` `[Phase 3]` `[Size: M]` 实现系统管理员的账号新增与停用接口，通过 T079。
+  - **文件**：`backend/system-service/src/main/java/cn/njuit/system/application/user/{CreateUserCommand,UserAdminService}.java`、`interfaces/web/UserController.java`、`interfaces/web/SystemExceptionHandler.java`
+  - **依赖**：T079
+  - **验证**：`mvn ... -Dtest=UserAdminTest` → Tests run: 12, Failures: 0, Errors: 0；账号明文不落库；停用幂等不重复审计；`PermissionCache.evict` 使权限即时生效
+  - **完成判据**：`POST /users`、`DELETE /users/{id}` 仅 `SYSTEM_ADMIN` 可用；重复账号映射 409 `DUPLICATE`；停用保留历史与审计（INV-06）
+  - **说明**：账号删除按 INV-06 与 `audit_log` 外键选择**逻辑删除**（DISABLED + 角色 REVOKED），不做物理删除；`audit_log.event_type` 枚举未扩展，创建/停用分别复用 `PERM_GRANT`/`PERM_REVOKE` 并以 `detail.action` 区分。
+  - **来源**：`spec.md#REQ-14, AC-28`、`db-design.md#TABLE-31/33`
+
+- [x] **T081** `[AC-28]` `[Phase 5]` `[Size: M]` 实现前端新增账号弹窗、停用入口与状态列，并通过 Store 测试。
+  - **文件**：`frontend/src/components/CreateUserDialog.vue`、`frontend/src/views/UserRoleView.vue`、`frontend/src/stores/userAdmin.ts`、`frontend/src/stores/userAdmin.test.ts`（5 例）、`frontend/src/types/api.ts`、`frontend/src/styles.css`
+  - **依赖**：T049、T057、T080
+  - **验证**：`pnpm test` 14 个文件 67 例全绿；`pnpm typecheck` 退出码 0；按钮仅 `SYSTEM_ADMIN` 可见，停用需二次确认，当前登录账号按钮禁用
+  - **完成判据**：创建成功后选中新账号并提示；停用后就地显示「停用」且角色区只读；错误按 `ApiError` 展示（409 重复账号可读）
+  - **说明**：UI 隐藏不是权限边界，后端仍二次校验（AC-21）。
+  - **来源**：`spec.md#AC-28`
+
+- [x] **T082** `[AC-29]` `[Phase 3]` `[Size: M]` 编写知识点新增与技能映射的集成测试（TDD 红灯）。
+  - **文件**：`backend/curriculum-service/src/test/java/cn/njuit/curriculum/curriculum/KnowledgePointAdminTest.java`（7 例）、`src/main/resources/db/migration/V5__curriculum_kp_catalog.sql`（默认目录扩到 20 个）、`scripts/seed-curriculum.sql`
+  - **依赖**：T035、T036
+  - **验证**：`mvn -f backend/pom.xml -pl curriculum-service -am test -Dtest=KnowledgePointAdminTest -Dsurefire.failIfNoSpecifiedTests=false`；首跑因 `status` 未回填失败，修正后 7/7 通过
+  - **完成判据**：覆盖 AC-29 Then——教师可新增并立即进入课程覆盖、审计员 403、重复编码 409、非法类型 400、初始技能落 `skill_kp`、映射增删、未知知识点 404
+  - **来源**：`spec.md#REQ-10, AC-29`
+
+- [x] **T083** `[AC-29]` `[Phase 3]` `[Size: M]` 实现知识点目录新增与技能关联接口，通过 T082。
+  - **文件**：`backend/curriculum-service/src/main/java/cn/njuit/curriculum/{application/curriculum,interfaces/web,persistence}/…`、`resources/mapper/KnowledgePointMapper.xml`、`interfaces/web/SkillMappingController.java`、`interfaces/web/RoleGuard.java`、`gateway/…/RouteConfig.java`
+  - **依赖**：T082
+  - **验证**：`mvn ... -Dtest=KnowledgePointAdminTest` → Tests run: 7；同模块 CoverageTest 9、CaseResourceTest 5 不回归
+  - **完成判据**：`POST /knowledge-points` 与 `POST/DELETE /mappings/skill-kp` 仅 `SYSTEM_ADMIN/MAJOR_LEAD/TEACHER`；编码唯一、枚举受控；新增后课程增设/覆盖补充/案例上传立即可选；不新增表
+  - **说明**：技能映射只写 `curriculum_db.skill_kp`，不 join `data_db.skill`，避免跨 schema 与测试容器耦合；技能目录继续由 data-service 提供。
+  - **来源**：`spec.md#AC-29`、`db-design.md#TABLE-15/16`
+
+- [x] **T084** `[AC-29]` `[Phase 5]` `[Size: M]` 实现前端知识点目录页、新增弹窗与技能关联弹窗，并同步契约文档。
+  - **文件**：`frontend/src/views/KnowledgePointView.vue`、`components/{CreateKnowledgePointDialog,SkillMappingDialog}.vue`、`stores/curriculum.ts`、`stores/curriculum.test.ts`（10 例）、`types/api.ts`、`router/index.ts`、`stores/auth.ts`、`layouts/MainLayout.vue`、`spec.md`、`docs/api-contract.md`
+  - **依赖**：T055、T083
+  - **验证**：`pnpm vitest run src/stores/curriculum.test.ts` 10/10；`pnpm test` 14 文件 71 例；`pnpm typecheck` 退出码 0；`pnpm contract:check` 通过
+  - **完成判据**：仅授权角色显示「新增知识点」「关联技能」；新增后列表即时回读；关联技能按差量提交并在课程缺口生效；只读角色看到说明但无写入口
+  - **来源**：`spec.md#AC-29`
+
 ## 9. 追溯矩阵
 
 ### AC → 任务
@@ -631,6 +676,8 @@
 | AC-25 | T071 | T072 |
 | AC-26 | T073 | T074 |
 | AC-27 | T077 | T075, T078 |
+| AC-28 | T079, T081 | T080, T081 |
+| AC-29 | T082, T084 | T083, T084 |
 
 ### 表 → 迁移任务
 
@@ -661,8 +708,8 @@
 - [x] 无 `[Size: L]`；最大为 M
 - [x] 依赖无环：Phase N 只依赖同 Phase 前序或更早 Phase
 - [x] 文件路径均为相对项目根目录的完整路径
-- [x] 27 条 AC 全部有测试任务覆盖（见 §9）
+- [x] 29 条 AC 全部有测试任务覆盖（见 §9）
 - [x] 7 个 Phase 与 M1–M6 有明确映射（见 §1）
 - [x] 38 张表全部有迁移任务（见 §9）
 - [x] 后续项未混入当前任务（见 §10）
-- [x] 共 78 条任务（T001–T078），T075–T078 为智联数据集字典、入库与验收
+- [x] 共 84 条任务（T001–T084），T075–T078 为智联数据集字典、入库与验收，T079–T081 为账号新增/停用（AC-28），T082–T084 为知识点自由新增与联动（AC-29）

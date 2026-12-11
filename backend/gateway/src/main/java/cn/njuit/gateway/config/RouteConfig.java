@@ -35,7 +35,8 @@ public class RouteConfig {
                                 "/api/v1/models/**")
                         .uri(aiUri))
                 .route("curriculum-service", r -> r
-                        .path("/api/v1/courses/**", "/api/v1/cases/**", "/api/v1/knowledge-points/**")
+                        .path("/api/v1/courses/**", "/api/v1/cases/**", "/api/v1/knowledge-points/**",
+                            "/api/v1/mappings/**")
                         .uri(curriculumUri))
                 .build();
     }

@@ -2,21 +2,30 @@
 import { onMounted, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRoute } from 'vue-router'
+import CaseUploadDialog from '../components/CaseUploadDialog.vue'
 import { useCurriculumStore } from '../stores/curriculum'
 
 const store = useCurriculumStore()
 const route = useRoute()
-const { courses, cases, kpFilter, searching, uploading, error, notice } = storeToRefs(store)
+const {
+  courses,
+  cases,
+  kpFilter,
+  knowledgePoints,
+  loadingKnowledgePoints,
+  searching,
+  uploading,
+  error,
+  notice
+} = storeToRefs(store)
 
-const fileInput = ref<HTMLInputElement | null>(null)
 // 案例页的课程筛选独立于课程覆盖页：默认「全部课程」，避免首屏被默认课程过滤掉。
 const caseCourse = ref<number | null>(null)
-const resourceCode = ref('')
-const title = ref('')
-const kpIdsText = ref('')
+const showUpload = ref(false)
 
 onMounted(async () => {
   await store.loadCourses()
+  void store.loadKnowledgePoints()
   const queryKp = Number(route.query.kpId)
   if (queryKp) {
     kpFilter.value = queryKp
@@ -35,36 +44,22 @@ watch(
   }
 )
 
-function parseKpIds(): number[] {
-  return kpIdsText.value
-    .split(/[,\s]+/)
-    .map((item) => Number(item))
-    .filter((item) => Number.isFinite(item) && item > 0)
+function openUpload(): void {
+  // 与补充知识点一致：先让弹窗可见，再异步加载选项；加载失败也有反馈。
+  store.error = null
+  showUpload.value = true
+  void store.loadKnowledgePoints()
 }
 
-async function submitUpload(): Promise<void> {
-  const file = fileInput.value?.files?.[0]
-  if (!file) {
-    store.error = '请选择要上传的案例文件'
-    return
-  }
-  if (!resourceCode.value.trim()) {
-    store.error = '请填写案例编码'
-    return
-  }
-  const created = await store.uploadCase({
-    file,
-    resourceCode: resourceCode.value.trim(),
-    title: title.value.trim() || undefined,
-    kpIds: parseKpIds()
-  })
+async function onUpload(payload: {
+  file: File
+  resourceCode: string
+  title?: string
+  kpIds: number[]
+}): Promise<void> {
+  const created = await store.uploadCase(payload)
   if (created) {
-    resourceCode.value = ''
-    title.value = ''
-    kpIdsText.value = ''
-    if (fileInput.value) {
-      fileInput.value.value = ''
-    }
+    showUpload.value = false
     await store.searchCases({ kpId: kpFilter.value ?? undefined })
   }
 }
@@ -75,20 +70,44 @@ async function search(): Promise<void> {
     courseId: caseCourse.value ?? undefined
   })
 }
+
+function kpLabel(kpId: number): string {
+  const kp = knowledgePoints.value.find((item) => item.id === kpId)
+  return kp ? kp.kpName : `#${kpId}`
+}
 </script>
 
 <template>
   <section>
     <header class="page-head">
-      <h1>案例资源</h1>
-      <p>软件工程全环节案例按知识点检索；同一编码同样内容重复上传返回既有版本（AC-19 / INV-06）。</p>
+      <div class="page-head-copy">
+        <p class="kicker">CASE LIBRARY</p>
+        <h1>案例资源</h1>
+        <p class="page-desc">软件工程全环节案例按知识点检索；同一编码同样内容重复上传返回既有版本（AC-19 / INV-06）。</p>
+      </div>
+      <div class="page-head-actions">
+        <button class="button" type="button" @click="openUpload">上传案例</button>
+      </div>
     </header>
 
+    <p v-if="error" class="error-state" role="alert">{{ error }}</p>
+    <p v-if="notice" class="notice" role="status">{{ notice }}</p>
+
     <div class="card">
-      <div class="toolbar">
+      <div class="section-head">
+        <h2>案例列表</h2>
+        <span class="badge">{{ cases.length }} 个资源</span>
+      </div>
+
+      <div class="toolbar case-toolbar">
         <label class="field-inline">
-          知识点 ID
-          <input v-model.number="kpFilter" type="number" min="1" placeholder="如 3" />
+          知识点
+          <select v-model.number="kpFilter">
+            <option :value="null">全部知识点</option>
+            <option v-for="kp in knowledgePoints" :key="kp.id" :value="kp.id">
+              {{ kp.kpCode }} · {{ kp.kpName }}
+            </option>
+          </select>
         </label>
         <label class="field-inline">
           课程
@@ -103,13 +122,7 @@ async function search(): Promise<void> {
           {{ searching ? '检索中…' : '检索' }}
         </button>
       </div>
-    </div>
 
-    <p v-if="error" class="error-state" role="alert">{{ error }}</p>
-    <p v-if="notice" class="notice" role="status">{{ notice }}</p>
-
-    <div class="card">
-      <h2>案例列表（{{ cases.length }}）</h2>
       <table v-if="cases.length" class="table">
         <thead>
           <tr>
@@ -128,36 +141,21 @@ async function search(): Promise<void> {
             <td>{{ item.resourceType || '—' }}</td>
             <td>v{{ item.versionNo }}</td>
             <td>{{ Math.max(1, Math.round(item.fileSize / 1024)) }} KB</td>
-            <td class="mono">{{ item.kpIds.join(', ') || '—' }}</td>
+            <td>{{ item.kpIds.map(kpLabel).join('、') || '—' }}</td>
           </tr>
         </tbody>
       </table>
       <p v-else class="empty">没有匹配的案例；可以换一个知识点，或先上传一个。</p>
     </div>
 
-    <div class="card">
-      <h2>上传案例</h2>
-      <div class="form-grid">
-        <label>
-          案例编码
-          <input v-model="resourceCode" placeholder="如 CASE-JAVA-001" />
-        </label>
-        <label>
-          标题
-          <input v-model="title" placeholder="如 订单服务的接口幂等改造" />
-        </label>
-        <label>
-          关联知识点 ID
-          <input v-model="kpIdsText" placeholder="逗号分隔，如 1,2" />
-        </label>
-        <label>
-          文件（≤5MB）
-          <input ref="fileInput" type="file" />
-        </label>
-      </div>
-      <button class="button" type="button" :disabled="uploading" @click="submitUpload">
-        {{ uploading ? '上传中…' : '上传' }}
-      </button>
-    </div>
+    <CaseUploadDialog
+      :open="showUpload"
+      :knowledge-points="knowledgePoints"
+      :loading="loadingKnowledgePoints"
+      :uploading="uploading"
+      :error="error"
+      @close="showUpload = false"
+      @submit="onUpload"
+    />
   </section>
 </template>

@@ -39,3 +39,7 @@ management:
         include: health,info
 
 nacos-self-register: ${NACOS_ENABLED:false}
+
+ai-service:
+  # data-service 不跨 schema 读 ai_db，年度建议通过该地址查询已发布预测。
+  base-url: ${AI_SERVICE_URL:http://127.0.0.1:8083}

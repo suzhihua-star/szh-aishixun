@@ -42,8 +42,8 @@
 - 顶栏改为面包屑「工作台 / 当前页」，移除与页内 `h1` 重复的大标题（`layouts/MainLayout.vue`）。
 - 新增 `components/EmptyState.vue`（图标 + 标题 + 说明 + 可选操作，支持 `compact`），替换分析、预测、技能复核三处空态。
 - 重写导入页（`views/ImportListView.vue`）：
-  - 自定义 dropzone（拖拽/点击、隐藏原生 input、5 MB 校验、文件 chip）；
-  - 字段说明表（8 列含义与必填）；
+  - 自定义 dropzone（拖拽/点击、隐藏原生 input、50 MB 校验、文件 chip）；
+  - 字段说明表（智联 19 列表头含义与必填）；
   - 最近批次表（状态徽章、行数/成功数、查看入口），`stores/import.ts` 新增 `loadHistory()`；
   - 模板下载、清空、随机文件指纹（配合 INV-08）。
 - 设计令牌与状态样式（`styles.css`）：面包屑、`card-title`、dropzone、empty-state、badge 语义色、link-action、table-compact、`:focus-visible` 焦点环、`prefers-reduced-motion`；修复乱码注释。

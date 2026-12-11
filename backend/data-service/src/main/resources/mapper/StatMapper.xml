@@ -4,6 +4,19 @@
 <!-- 统计快照：只读 stat_eligible = 1 的技能要求（INV-04），数值可回溯批次（AC-12）。实现来源：T032。 -->
 <mapper namespace="cn.njuit.data.persistence.StatMapper">
 
+    <!-- 历史数据存在“江苏”与“江苏省”两种写法，匹配时正反两个方向都兼容后缀缺失。 -->
+    <sql id="provinceMatch">
+        (jp.region_province = #{province}
+         OR jp.region_province LIKE CONCAT(#{province}, '%')
+         OR #{province} LIKE CONCAT(jp.region_province, '%'))
+    </sql>
+
+    <sql id="cityMatch">
+        (jp.region_city = #{city}
+         OR jp.region_city LIKE CONCAT(#{city}, '%')
+         OR #{city} LIKE CONCAT(jp.region_city, '%'))
+    </sql>
+
     <select id="findReadySnapshotId" resultType="java.lang.Long">
         SELECT id
         FROM stat_snapshot
@@ -12,6 +25,7 @@
           AND window_end = #{windowEnd}
           AND status = 'READY'
           AND scope = CAST(#{scopeJson} AS JSON)
+          AND caliber_note = #{caliberNote}
         LIMIT 1
     </select>
 
@@ -31,6 +45,17 @@
         WHERE id = #{id}
     </update>
 
+    <update id="supersedeOtherCaliber">
+        UPDATE stat_snapshot
+        SET status = 'SUPERSEDED'
+        WHERE metric_code = #{metricCode}
+          AND window_start = #{windowStart}
+          AND window_end = #{windowEnd}
+          AND scope = CAST(#{scopeJson} AS JSON)
+          AND status = 'READY'
+          AND caliber_note &lt;&gt; #{caliberNote}
+    </update>
+
     <insert id="insertResult">
         INSERT INTO stat_result (snapshot_id, entity_type, entity_id, region_code, period,
                                  metric_value, rank_no)
@@ -46,12 +71,45 @@
         WHERE id = #{id}
     </select>
 
+    <!-- 页面“加载已有快照”直接列出系统已生成的 ID；逻辑删除的记录不再展示。 -->
+    <select id="findSnapshotSummaries" resultType="cn.njuit.data.application.analysis.StatSnapshotSummary">
+        SELECT s.id,
+               s.snapshot_no AS snapshotNo,
+               s.metric_code AS metricCode,
+               s.status,
+               s.window_start AS windowStart,
+               s.window_end AS windowEnd,
+               DATE_FORMAT(s.built_at, '%Y-%m-%d %H:%i:%s') AS builtAt,
+               JSON_UNQUOTE(JSON_EXTRACT(s.scope, '$.province')) AS province,
+               JSON_UNQUOTE(JSON_EXTRACT(s.scope, '$.city')) AS city,
+               (SELECT COUNT(*) FROM stat_result r WHERE r.snapshot_id = s.id) AS valueCount
+        FROM stat_snapshot s
+        WHERE s.status &lt;&gt; 'DELETED'
+        ORDER BY s.id DESC
+    </select>
+
+    <!-- 逻辑删除：保留 stat_result 与审计引用，不物理删除（INV-06）。 -->
+    <update id="markDeleted">
+        UPDATE stat_snapshot
+        SET status = 'DELETED'
+        WHERE id = #{id}
+          AND status &lt;&gt; 'DELETED'
+    </update>
+
+    <!-- 结果行只存 entity_id；读取时关联技能/岗位主数据补展示名，避免前端只看到代号。 -->
     <select id="findResults" resultType="cn.njuit.data.application.analysis.StatValue">
-        SELECT entity_type AS entityType, entity_id AS entityId, region_code AS regionCode,
-               period, metric_value AS metricValue, rank_no AS rankNo
-        FROM stat_result
-        WHERE snapshot_id = #{snapshotId}
-        ORDER BY rank_no
+        SELECT r.entity_type AS entityType, r.entity_id AS entityId, r.region_code AS regionCode,
+               r.period, r.metric_value AS metricValue, r.rank_no AS rankNo,
+               CASE r.entity_type
+                   WHEN 'SKILL' THEN s.skill_name
+                   WHEN 'JOB' THEN j.job_name
+                   ELSE r.region_code
+               END AS entityName
+        FROM stat_result r
+        LEFT JOIN skill s ON r.entity_type = 'SKILL' AND s.id = r.entity_id
+        LEFT JOIN job j ON r.entity_type = 'JOB' AND j.id = r.entity_id
+        WHERE r.snapshot_id = #{snapshotId}
+        ORDER BY r.period, r.rank_no, r.entity_id
     </select>
 
     <select id="findSourceBatchIds" resultType="java.lang.Long">
@@ -60,39 +118,116 @@
         JOIN job_posting jp ON (js.posting_id IS NOT NULL AND jp.id = js.posting_id)
                             OR (js.posting_id IS NULL AND jp.job_id = js.job_id)
         WHERE jp.publish_date BETWEEN #{windowStart} AND #{windowEnd}
-          AND (jp.region_province = #{province} OR jp.region_province = CONCAT(#{province}, '省')
-               OR jp.region_province = CONCAT(#{province}, '市') OR jp.region_province = CONCAT(#{province}, '自治区'))
+          AND <include refid="provinceMatch"/>
           <if test="city != null and city != ''">
-          AND (jp.region_city = #{city} OR jp.region_city = CONCAT(#{city}, '市'))
+          AND <include refid="cityMatch"/>
           </if>
         ORDER BY jp.batch_id
     </select>
 
-    <select id="aggregateSkillHeat" resultType="java.util.Map">
-        SELECT js.skill_id                AS skillId,
-               COUNT(DISTINCT js.job_id)  AS cnt,
-               MIN(jp.region_city)        AS regionCity
+    <select id="aggregateSkillMonthly" resultType="java.util.Map">
+        SELECT js.skill_id                                      AS skillId,
+               DATE_FORMAT(jp.publish_date, '%Y-%m-01')         AS period,
+               COUNT(DISTINCT js.job_id)                        AS cnt,
+               MIN(jp.region_city)                              AS regionCity
         FROM v_eligible_job_skill js
         JOIN job_posting jp ON (js.posting_id IS NOT NULL AND jp.id = js.posting_id)
                             OR (js.posting_id IS NULL AND jp.job_id = js.job_id)
         WHERE jp.publish_date BETWEEN #{windowStart} AND #{windowEnd}
-          AND (jp.region_province = #{province} OR jp.region_province = CONCAT(#{province}, '省')
-               OR jp.region_province = CONCAT(#{province}, '市') OR jp.region_province = CONCAT(#{province}, '自治区'))
+          AND <include refid="provinceMatch"/>
           <if test="city != null and city != ''">
-          AND (jp.region_city = #{city} OR jp.region_city = CONCAT(#{city}, '市'))
+          AND <include refid="cityMatch"/>
           </if>
-        GROUP BY js.skill_id
-        ORDER BY cnt DESC, js.skill_id
+        GROUP BY js.skill_id, DATE_FORMAT(jp.publish_date, '%Y-%m-01')
+        ORDER BY period, cnt DESC, js.skill_id
     </select>
 
     <select id="findDateRange" resultType="java.util.Map">
-        SELECT MIN(publish_date) AS minDate, MAX(publish_date) AS maxDate
-        FROM job_posting
-        WHERE (region_province = #{province} OR region_province = CONCAT(#{province}, '省')
-               OR region_province = CONCAT(#{province}, '市') OR region_province = CONCAT(#{province}, '自治区'))
+        SELECT MIN(jp.publish_date) AS minDate, MAX(jp.publish_date) AS maxDate
+        FROM job_posting jp
+        WHERE <include refid="provinceMatch"/>
           <if test="city != null and city != ''">
-          AND (region_city = #{city} OR region_city = CONCAT(#{city}, '市'))
+          AND <include refid="cityMatch"/>
           </if>
+    </select>
+
+    <!-- 招聘需求趋势的默认窗口只取可统计（ACTIVE 岗位/企业/需求）的范围，避免被隔离数据撑大。 -->
+    <select id="findPostingDateRange" resultType="java.util.Map">
+        SELECT MIN(jp.publish_date) AS minDate, MAX(jp.publish_date) AS maxDate
+        FROM job_posting jp
+        JOIN job j ON j.id = jp.job_id
+        JOIN enterprise e ON e.id = j.enterprise_id
+        WHERE jp.status = 'ACTIVE' AND j.data_status = 'ACTIVE' AND e.data_status = 'ACTIVE'
+          AND <include refid="provinceMatch"/>
+          <if test="city != null and city != ''">
+          AND <include refid="cityMatch"/>
+          </if>
+    </select>
+
+    <!-- 招聘需求趋势：不要求岗位技能已复核，只要求岗位/企业/需求本身可统计（INV-09）。 -->
+    <select id="aggregatePostingMonthly" resultType="java.util.Map">
+        SELECT DATE_FORMAT(jp.publish_date, '%Y-%m-01') AS period,
+               COUNT(DISTINCT jp.id)                    AS cnt,
+               MIN(jp.region_city)                      AS regionCity
+        FROM job_posting jp
+        JOIN job j ON j.id = jp.job_id
+        JOIN enterprise e ON e.id = j.enterprise_id
+        WHERE jp.publish_date BETWEEN #{windowStart} AND #{windowEnd}
+          AND jp.status = 'ACTIVE' AND j.data_status = 'ACTIVE' AND e.data_status = 'ACTIVE'
+          AND <include refid="provinceMatch"/>
+          <if test="city != null and city != ''">
+          AND <include refid="cityMatch"/>
+          </if>
+        GROUP BY DATE_FORMAT(jp.publish_date, '%Y-%m-01')
+        ORDER BY period
+    </select>
+
+    <!-- 岗位热度：同一岗位同月多条 ACTIVE 招聘需求只计一次（按招聘需求去重）。 -->
+    <select id="aggregateJobMonthly" resultType="java.util.Map">
+        SELECT jp.job_id                                   AS jobId,
+               DATE_FORMAT(jp.publish_date, '%Y-%m-01')     AS period,
+               COUNT(DISTINCT jp.id)                        AS cnt,
+               MIN(jp.region_city)                          AS regionCity
+        FROM job_posting jp
+        JOIN job j ON j.id = jp.job_id
+        JOIN enterprise e ON e.id = j.enterprise_id
+        WHERE jp.publish_date BETWEEN #{windowStart} AND #{windowEnd}
+          AND jp.status = 'ACTIVE' AND j.data_status = 'ACTIVE' AND e.data_status = 'ACTIVE'
+          AND <include refid="provinceMatch"/>
+          <if test="city != null and city != ''">
+          AND <include refid="cityMatch"/>
+          </if>
+        GROUP BY jp.job_id, DATE_FORMAT(jp.publish_date, '%Y-%m-01')
+        ORDER BY period, cnt DESC, jp.job_id
+    </select>
+
+    <!-- 招聘需求趋势参与计算的批次：只取可统计的招聘需求，不依赖技能复核。 -->
+    <select id="findPostingSourceBatchIds" resultType="java.lang.Long">
+        SELECT DISTINCT jp.batch_id
+        FROM job_posting jp
+        JOIN job j ON j.id = jp.job_id
+        JOIN enterprise e ON e.id = j.enterprise_id
+        WHERE jp.publish_date BETWEEN #{windowStart} AND #{windowEnd}
+          AND jp.status = 'ACTIVE' AND j.data_status = 'ACTIVE' AND e.data_status = 'ACTIVE'
+          AND <include refid="provinceMatch"/>
+          <if test="city != null and city != ''">
+          AND <include refid="cityMatch"/>
+          </if>
+        ORDER BY jp.batch_id
+    </select>
+
+    <!-- 招聘需求趋势下被隔离/关闭的招聘需求数量（INV-09 / AC-24）。 -->
+    <select id="countQuarantinedPostings" resultType="int">
+        SELECT COUNT(*)
+        FROM job_posting jp
+        JOIN job j ON j.id = jp.job_id
+        JOIN enterprise e ON e.id = j.enterprise_id
+        WHERE jp.publish_date BETWEEN #{windowStart} AND #{windowEnd}
+          AND <include refid="provinceMatch"/>
+          <if test="city != null and city != ''">
+          AND <include refid="cityMatch"/>
+          </if>
+          AND NOT (jp.status = 'ACTIVE' AND j.data_status = 'ACTIVE' AND e.data_status = 'ACTIVE')
     </select>
 
     <!-- 隔离/待补全等不可统计的技能要求数量：口径说明里展示，证明被排除而不是丢失（INV-09 / AC-24）。 -->
@@ -104,10 +239,9 @@
         JOIN enterprise e ON e.id = j.enterprise_id
         WHERE js.stat_eligible = 1
           AND jp.publish_date BETWEEN #{windowStart} AND #{windowEnd}
-          AND (jp.region_province = #{province} OR jp.region_province = CONCAT(#{province}, '省')
-               OR jp.region_province = CONCAT(#{province}, '市') OR jp.region_province = CONCAT(#{province}, '自治区'))
+          AND <include refid="provinceMatch"/>
           <if test="city != null and city != ''">
-          AND (jp.region_city = #{city} OR jp.region_city = CONCAT(#{city}, '市'))
+          AND <include refid="cityMatch"/>
           </if>
           AND NOT (jp.status = 'ACTIVE' AND j.data_status = 'ACTIVE' AND e.data_status = 'ACTIVE')
     </select>

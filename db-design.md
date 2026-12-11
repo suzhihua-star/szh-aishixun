@@ -441,13 +441,13 @@ erDiagram
 |---|---|---|---|---|---|---|
 | FIELD-162 | id | BIGINT UNSIGNED | PK, AUTO_INCREMENT | — | 主键 | 归纳 |
 | FIELD-163 | snapshot_no | VARCHAR(40) | NOT NULL, UNIQUE | — | 快照号 | REQ-06 |
-| FIELD-164 | metric_code | ENUM('JOB_HEAT','SKILL_HEAT','SKILL_TREND','SKILL_ASSOC','COURSE_COVERAGE') | NOT NULL | — | 指标编码 | REQ-06 |
+| FIELD-164 | metric_code | ENUM('JOB_HEAT','SKILL_HEAT','SKILL_TREND','SKILL_ASSOC','COURSE_COVERAGE','POSTING_TREND') | NOT NULL | — | 指标编码（JOB_HEAT 为岗位月度热度，POSTING_TREND 为招聘需求月度趋势） | REQ-06 |
 | FIELD-165 | scope | JSON | NOT NULL | — | 范围（区域/行业/岗位族） | REQ-06、AC-12 |
 | FIELD-166 | window_start | DATE | NOT NULL | — | 时间窗口起 | REQ-06 |
 | FIELD-167 | window_end | DATE | NOT NULL | — | 时间窗口止 | REQ-06 |
 | FIELD-168 | caliber_note | TEXT | NOT NULL | — | 统计口径说明 | REQ-06 |
 | FIELD-169 | source_batch_ids | JSON | NOT NULL | — | 参与计算的批次 | AC-12 |
-| FIELD-170 | status | ENUM('BUILDING','READY','FAILED','SUPERSEDED') | NOT NULL | 'BUILDING' | 状态 | REQ-06 |
+| FIELD-170 | status | ENUM('BUILDING','READY','FAILED','SUPERSEDED','DELETED') | NOT NULL | 'BUILDING' | 状态；DELETED 为逻辑删除，保留结果与审计引用 | REQ-06 |
 | FIELD-171 | built_at | DATETIME(3) | NULL | NULL | 生成时间 | REQ-06 |
 | FIELD-172 | operator_id | BIGINT UNSIGNED | NULL, FK → sys_user.id | NULL | 发起人 | REQ-06 |
 | FIELD-173 | previous_snapshot_id | BIGINT UNSIGNED | NULL, FK → stat_snapshot.id | NULL | 口径变更前快照 | REQ-06 |
@@ -458,10 +458,10 @@ erDiagram
 |---|---|---|---|---|---|---|
 | FIELD-174 | id | BIGINT UNSIGNED | PK, AUTO_INCREMENT | — | 主键 | 归纳 |
 | FIELD-175 | snapshot_id | BIGINT UNSIGNED | NOT NULL, FK → stat_snapshot.id | — | 统计快照 | REQ-06 |
-| FIELD-176 | entity_type | ENUM('JOB','SKILL','JOB_SKILL') | NOT NULL | — | 统计对象类型 | REQ-06 |
+| FIELD-176 | entity_type | ENUM('JOB','SKILL','JOB_SKILL','REGION') | NOT NULL | — | 统计对象类型（REGION 为区域汇总，entity_id=0） | REQ-06 |
 | FIELD-177 | entity_id | BIGINT UNSIGNED | NOT NULL | — | 对象主键 | REQ-06 |
 | FIELD-178 | region_code | VARCHAR(20) | NOT NULL | — | 区域编码 | 指标 2 |
-| FIELD-179 | period | DATE | NOT NULL | — | 统计周期（月/季） | REQ-06 |
+| FIELD-179 | period | DATE | NOT NULL | — | 统计周期（当前按招聘发布月份取当月 1 日） | REQ-06 |
 | FIELD-180 | metric_value | DECIMAL(18,4) | NOT NULL | — | 指标值 | REQ-06 |
 | FIELD-181 | rank_no | INT UNSIGNED | NULL | NULL | 排名 | REQ-08 |
 | FIELD-182 | extra | JSON | NULL | NULL | 关联/趋势附加指标 | REQ-06 |
@@ -507,7 +507,7 @@ erDiagram
 |---|---|---|---|---|---|---|
 | FIELD-208 | id | BIGINT UNSIGNED | PK, AUTO_INCREMENT | — | 主键 | 归纳 |
 | FIELD-209 | snapshot_id | BIGINT UNSIGNED | NOT NULL, FK → forecast_snapshot.id | — | 输入快照 | INV-03 |
-| FIELD-210 | entity_type | ENUM('JOB','SKILL') | NOT NULL | — | 预测对象类型 | REQ-07 |
+| FIELD-210 | entity_type | ENUM('JOB','SKILL','REGION') | NOT NULL | — | 预测对象类型 | REQ-07 |
 | FIELD-211 | entity_id | BIGINT UNSIGNED | NOT NULL | — | 对象主键 | REQ-07 |
 | FIELD-212 | region_code | VARCHAR(20) | NOT NULL | — | 区域 | REQ-07 |
 | FIELD-213 | period | DATE | NOT NULL | — | 周期 | REQ-07 |
@@ -520,7 +520,7 @@ erDiagram
 |---|---|---|---|---|---|---|
 | FIELD-216 | id | BIGINT UNSIGNED | PK, AUTO_INCREMENT | — | 主键 | 归纳 |
 | FIELD-217 | snapshot_id | BIGINT UNSIGNED | NOT NULL, FK → forecast_snapshot.id | — | 输入快照 | INV-03 |
-| FIELD-218 | entity_type | ENUM('JOB','SKILL') | NOT NULL | — | 对象类型 | REQ-07 |
+| FIELD-218 | entity_type | ENUM('JOB','SKILL','REGION') | NOT NULL | — | 对象类型 | REQ-07 |
 | FIELD-219 | entity_id | BIGINT UNSIGNED | NOT NULL | — | 对象主键 | REQ-07 |
 | FIELD-220 | region_code | VARCHAR(20) | NOT NULL | — | 区域 | REQ-07 |
 | FIELD-221 | forecast_year | SMALLINT UNSIGNED | NOT NULL | — | 预测年度 | REQ-07 |

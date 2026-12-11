@@ -1,17 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { useForecastStore } from './forecast'
-import type { AlertView, ForecastSnapshotView } from '../types/api'
+import type { AlertView, ForecastModelView, ForecastSnapshotSummary, ForecastSnapshotView } from '../types/api'
 
 vi.mock('../api/client', async () => {
   const actual = await vi.importActual<typeof import('../api/client')>('../api/client')
-  return { ...actual, get: vi.fn(), post: vi.fn() }
+  return { ...actual, get: vi.fn(), post: vi.fn(), put: vi.fn(), del: vi.fn() }
 })
 
-import { get, post } from '../api/client'
+import { del, get, post, put } from '../api/client'
 
 const getMock = vi.mocked(get)
 const postMock = vi.mocked(post)
+const putMock = vi.mocked(put)
+const delMock = vi.mocked(del)
 
 const snapshot: ForecastSnapshotView = {
   snapshotId: 5,
@@ -70,6 +72,120 @@ describe('forecast store', () => {
     setActivePinia(createPinia())
     getMock.mockReset()
     postMock.mockReset()
+  })
+
+  it('加载预测模型目录并区分可用性', async () => {
+    const models: ForecastModelView[] = [
+      {
+        id: 1,
+        modelCode: 'LINEAR',
+        modelVersion: 'v1',
+        modelName: '线性趋势基线',
+        algorithm: '本地 OLS',
+        provider: 'LOCAL',
+        note: '样本≥30 期',
+        available: true,
+        minSample: 30,
+        unavailableReason: null
+      },
+      {
+        id: 2,
+        modelCode: 'MIMO',
+        modelVersion: 'v1',
+        modelName: 'MiMo 大模型分析',
+        algorithm: 'MiMo API',
+        provider: 'MIMO',
+        note: '样本≥12 期',
+        available: false,
+        minSample: 12,
+        unavailableReason: '未配置 MIMO_API_KEY'
+      }
+    ]
+    getMock.mockResolvedValueOnce(models)
+    const store = useForecastStore()
+
+    await store.loadModels()
+
+    expect(getMock).toHaveBeenCalledWith('/forecasts/models')
+    expect(store.models).toHaveLength(2)
+    expect(store.models[1].available).toBe(false)
+  })
+
+  it('加载预测快照列表供下拉选择', async () => {
+    const snapshots: ForecastSnapshotSummary[] = [
+      {
+        snapshotId: 4,
+        snapshotNo: 'FC20261211-20300',
+        label: null,
+        modelCode: 'LINEAR',
+        modelName: '线性趋势基线',
+        modelVersion: 'v1',
+        entityType: 'REGION',
+        regionCode: null,
+        horizonYears: 1,
+        status: 'PUBLISHED',
+        dataCutoff: '2026-09-30',
+        createdAt: '2026-12-11T10:33:00',
+        rowCount: 41,
+        createdBy: 1,
+        alertCount: 0,
+        evaluationMape: 0.08,
+        deletedAt: null
+      }
+    ]
+    getMock.mockResolvedValueOnce(snapshots)
+    const store = useForecastStore()
+
+    await store.loadSnapshots()
+
+    expect(getMock).toHaveBeenCalledWith('/forecasts', {})
+    expect(store.snapshots[0].snapshotId).toBe(4)
+    expect(store.snapshots[0].snapshotNo).toBe('FC20261211-20300')
+  })
+
+  it('快照管理支持按条件筛选、改名与逻辑删除', async () => {
+    const summary: ForecastSnapshotSummary = {
+      snapshotId: 4,
+      snapshotNo: 'FC20261211-20300',
+      label: null,
+      modelCode: 'LINEAR',
+      modelName: '线性趋势基线',
+      modelVersion: 'v1',
+      entityType: 'REGION',
+      regionCode: null,
+      horizonYears: 1,
+      status: 'BUILT',
+      dataCutoff: '2026-09-30',
+      createdAt: '2026-12-11T10:33:00',
+      rowCount: 41,
+      createdBy: 1,
+      alertCount: 2,
+      evaluationMape: null,
+      deletedAt: null
+    }
+    getMock.mockResolvedValueOnce([summary])
+    putMock.mockResolvedValueOnce({ ...summary, label: '2027 基线' })
+    delMock.mockResolvedValueOnce(undefined)
+    getMock.mockResolvedValueOnce([{ ...summary, status: 'DELETED', deletedAt: '2026-12-11T16:00:00' }])
+    const store = useForecastStore()
+
+    await store.loadSnapshots({ entityType: 'REGION', status: 'BUILT', keyword: '2027', limit: 200 })
+    expect(getMock).toHaveBeenCalledWith('/forecasts', {
+      entityType: 'REGION',
+      status: 'BUILT',
+      keyword: '2027',
+      limit: 200
+    })
+
+    const renamed = await store.renameSnapshot(4, '2027 基线')
+    expect(renamed).toBe(true)
+    expect(putMock).toHaveBeenCalledWith('/forecasts/4/label?operatorId=0', { label: '2027 基线' })
+    expect(store.snapshots[0].label).toBe('2027 基线')
+
+    const deleted = await store.deleteSnapshot(4)
+    expect(deleted).toBe(true)
+    expect(delMock).toHaveBeenCalledWith('/forecasts/4', { operatorId: 0 })
+    expect(store.snapshots[0].status).toBe('DELETED')
   })
 
   it('有区间的结果展示数值与上下界', () => {

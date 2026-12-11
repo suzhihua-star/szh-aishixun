@@ -3,7 +3,10 @@ import { createPinia, setActivePinia } from 'pinia'
 import {
   buildAssociation,
   buildHeatRows,
+  buildPostingTrend,
+  buildTotalTrend,
   buildTrend,
+  formatPeriod,
   periodsOf,
   useAnalysisStore
 } from './analysis'
@@ -49,12 +52,45 @@ describe('analysis helpers', () => {
     expect(rows[1].cells.map((cell) => cell.intensity)).toEqual([0.25, 0.75])
   })
 
+  it('对象标签优先使用后端返回的技能名/岗位名', () => {
+    const named: StatValueView[] = [
+      { ...values[0], entityName: 'Java' },
+      { ...values[1], entityName: 'Java' }
+    ]
+    expect(buildHeatRows(named, periodsOf(named))[0].label).toBe('Java')
+  })
+
   it('趋势线只取指定对象并按时间期排序', () => {
     expect(buildTrend(values, 'SKILL#3')).toEqual([
       { period: '2024 Q1', value: 10 },
       { period: '2024 Q2', value: 30 }
     ])
     expect(buildTrend(values, 'MISSING#1')).toEqual([])
+  })
+
+  it('招聘需求趋势按期汇总并排序', () => {
+    const postingValues: StatValueView[] = [
+      { entityType: 'REGION', entityId: 0, regionCode: '南京市', period: '2024-06-01', metricValue: 2, rankNo: 1 },
+      { entityType: 'REGION', entityId: 0, regionCode: '南京市', period: '2024-05-01', metricValue: 1, rankNo: 1 },
+      { entityType: 'REGION', entityId: 0, regionCode: '南京市', period: '2024-06-01', metricValue: 1, rankNo: 1 }
+    ]
+
+    expect(buildPostingTrend(postingValues)).toEqual([
+      { period: '2024-05-01', value: 1 },
+      { period: '2024-06-01', value: 3 }
+    ])
+  })
+
+  it('全部对象合计趋势按期汇总，供单对象周期不足时兜底', () => {
+    expect(buildTotalTrend(values)).toEqual([
+      { period: '2024 Q1', value: 55 },
+      { period: '2024 Q2', value: 30 }
+    ])
+  })
+
+  it('月度 period 只展示到月，旧标签保持不变', () => {
+    expect(formatPeriod('2024-05-01')).toBe('2024-05')
+    expect(formatPeriod('2024 Q1')).toBe('2024 Q1')
   })
 
   it('关联网络把对象与区域连边并按组合累计权重', () => {

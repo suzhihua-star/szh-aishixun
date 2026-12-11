@@ -58,6 +58,13 @@ public final class ImportRow {
         this.externalId = externalId;
     }
 
+    /** 仅补省份的副本：CSV 只提供城市时由区域字典解析后使用。 */
+    public ImportRow withProvince(String newProvince) {
+        return new ImportRow(rowNo, enterpriseName, jobName, newProvince, city, publishDate,
+                description, salaryMin, salaryMax, education, educationRaw, experienceRaw,
+                experienceMin, experienceMax, postingType, jobCategory, externalId);
+    }
+
     public int rowNo() {
         return rowNo;
     }

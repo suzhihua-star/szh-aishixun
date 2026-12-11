@@ -4,10 +4,10 @@ import type { ProposalEvidence, ProposalProject, ProposalView } from '../types/a
 
 vi.mock('../api/client', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../api/client')>()
-  return { ...actual, get: vi.fn(), post: vi.fn() }
+  return { ...actual, get: vi.fn(), post: vi.fn(), put: vi.fn() }
 })
 
-import { get, post } from '../api/client'
+import { get, post, put } from '../api/client'
 import { currentAcademicYear, useProposalStore } from './proposal'
 
 const proposal: ProposalView = {
@@ -30,7 +30,16 @@ const evidence: ProposalEvidence[] = [
 ]
 
 const projects: ProposalProject[] = [
-  { itemName: '订单服务幂等改造', description: '去重键与唯一索引', deliverable: '代码与报告', status: 'PLANNED', sortNo: 1 }
+  {
+    id: 11,
+    itemName: '订单服务幂等改造',
+    description: '去重键与唯一索引',
+    deliverable: '代码与报告',
+    dueDate: '2026-12-31',
+    ownerId: 9,
+    status: 'PLANNED',
+    sortNo: 1
+  }
 ]
 
 describe('proposal store（AC-18）', () => {
@@ -38,6 +47,7 @@ describe('proposal store（AC-18）', () => {
     setActivePinia(createPinia())
     vi.mocked(get).mockReset()
     vi.mocked(post).mockReset()
+    vi.mocked(put).mockReset()
   })
 
   it('按学年加载建议列表', async () => {
@@ -81,6 +91,28 @@ describe('proposal store（AC-18）', () => {
     expect(post).toHaveBeenCalledWith('/proposals/1/review', { decision: 'APPROVE', comment: '同意' })
     expect(store.current?.reviewStatus).toBe('APPROVED')
     expect(store.notice).toContain('评审')
+  })
+
+  it('保存配套项目后刷新详情', async () => {
+    vi.mocked(put).mockResolvedValueOnce(null)
+    vi.mocked(get)
+      .mockResolvedValueOnce(proposal)
+      .mockResolvedValueOnce(evidence)
+      .mockResolvedValueOnce([{ ...projects[0], status: 'IN_PROGRESS' }])
+    const store = useProposalStore()
+
+    await store.updateProject(1, 11, {
+      itemName: '订单服务幂等改造',
+      description: '去重键与唯一索引',
+      deliverable: '代码与报告',
+      ownerId: 9,
+      dueDate: '2026-12-31',
+      status: 'IN_PROGRESS'
+    })
+
+    expect(put).toHaveBeenCalledWith('/proposals/1/projects/11', expect.objectContaining({ status: 'IN_PROGRESS' }))
+    expect(store.projects[0].status).toBe('IN_PROGRESS')
+    expect(store.notice).toContain('配套项目')
   })
 
   it('学年按 9 月切分', () => {

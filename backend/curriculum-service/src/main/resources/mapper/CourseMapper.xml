@@ -4,17 +4,57 @@
 <mapper namespace="cn.njuit.curriculum.persistence.CourseMapper">
 
     <select id="findAll" resultType="cn.njuit.curriculum.persistence.CourseRow">
-        SELECT id, course_code AS courseCode, course_name AS courseName
+        SELECT id, course_code AS courseCode, course_name AS courseName,
+               major_code AS majorCode, credit, hours, description, status
         FROM course
         WHERE status = 'ACTIVE'
         ORDER BY course_code
     </select>
 
     <select id="findCourse" resultType="cn.njuit.curriculum.persistence.CourseRow">
-        SELECT id, course_code AS courseCode, course_name AS courseName
+        SELECT id, course_code AS courseCode, course_name AS courseName,
+               major_code AS majorCode, credit, hours, description, status
         FROM course
         WHERE id = #{id}
     </select>
+
+    <select id="findByCode" resultType="cn.njuit.curriculum.persistence.CourseRow">
+        SELECT id, course_code AS courseCode, course_name AS courseName, status
+        FROM course
+        WHERE course_code = #{courseCode}
+        LIMIT 1
+    </select>
+
+    <insert id="insertCourse" useGeneratedKeys="true" keyProperty="course.id">
+        INSERT INTO course (course_code, course_name, major_code, credit, hours,
+                            description, status, version_no, updated_by)
+        VALUES (#{course.courseCode}, #{course.courseName}, #{course.majorCode},
+                #{course.credit}, #{course.hours}, #{course.description},
+                'ACTIVE', 1, #{updatedBy})
+    </insert>
+
+    <select id="findAllKps" resultType="cn.njuit.curriculum.persistence.KpRow">
+        SELECT id, kp_code AS kpCode, kp_name AS kpName
+        FROM knowledge_point
+        WHERE status = 'ACTIVE'
+        ORDER BY kp_code
+    </select>
+
+    <select id="findKp" resultType="cn.njuit.curriculum.persistence.KpRow">
+        SELECT id, kp_code AS kpCode, kp_name AS kpName
+        FROM knowledge_point
+        WHERE id = #{id} AND status = 'ACTIVE'
+    </select>
+
+    <insert id="insertCourseKp">
+        INSERT INTO course_kp (course_id, kp_id, coverage_level, updated_by)
+        VALUES (#{courseId}, #{kpId}, #{coverageLevel}, #{updatedBy})
+    </insert>
+
+    <insert id="insertCourseKpIfAbsent">
+        INSERT IGNORE INTO course_kp (course_id, kp_id, coverage_level, updated_by)
+        VALUES (#{courseId}, #{kpId}, #{coverageLevel}, #{updatedBy})
+    </insert>
 
     <select id="findCoveredKps" resultType="cn.njuit.curriculum.persistence.CoveredKpRow">
         SELECT kp.id          AS kpId,

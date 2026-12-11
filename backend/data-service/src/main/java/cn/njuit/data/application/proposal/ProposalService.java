@@ -1,9 +1,14 @@
 package cn.njuit.data.application.proposal;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import cn.njuit.data.persistence.ProposalMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,11 +24,15 @@ import org.springframework.transaction.annotation.Transactional;
 public class ProposalService {
 
     private static final String[] TYPES = {"ADD_COURSE", "ADJUST_CONTENT", "ADD_PROJECT", "ADJUST_DIRECTION"};
+    private static final Set<String> PROJECT_STATUSES =
+            new HashSet<>(Arrays.asList("PLANNED", "IN_PROGRESS", "DONE", "CANCELLED"));
 
     private final ProposalMapper mapper;
+    private final ForecastLookupClient forecastLookupClient;
 
-    public ProposalService(ProposalMapper mapper) {
+    public ProposalService(ProposalMapper mapper, ForecastLookupClient forecastLookupClient) {
         this.mapper = mapper;
+        this.forecastLookupClient = forecastLookupClient;
     }
 
     @Transactional
@@ -32,15 +41,28 @@ public class ProposalService {
             throw new IllegalArgumentException("学年格式应为 YYYY-YYYY");
         }
         Long statSnapshotId = mapper.latestReadySnapshotId();
-        Long forecastResultId = mapper.latestPublishedForecastId();
-        if (statSnapshotId == null || forecastResultId == null) {
-            throw new IllegalStateException("EVIDENCE_INSUFFICIENT：缺少可用统计快照或预测结果");
+        Long forecastResultId = forecastLookupClient.latestPublishedId();
+        if (statSnapshotId == null) {
+            throw new ProposalEvidenceException("缺少 READY 统计快照，请先生成统计快照");
+        }
+        if (forecastResultId == null) {
+            throw new ProposalEvidenceException("缺少已发布预测结果，请先在人才需求预测页发布预测");
         }
 
         int base = mapper.countByYear(academicYear);
+        List<ProposalView> existing = mapper.listByYear(academicYear);
+        Set<String> existingTypes = new HashSet<>();
+        for (ProposalView view : existing) {
+            existingTypes.add(view.getProposalType());
+        }
+        int seq = base;
         for (int i = 0; i < TYPES.length; i++) {
+            if (existingTypes.contains(TYPES[i])) {
+                continue;
+            }
+            seq++;
             ProposalRow row = new ProposalRow();
-            row.setProposalNo(String.format("PROP-%s-%03d", academicYear.replace("-", ""), base + i + 1));
+            row.setProposalNo(String.format("PROP-%s-%03d", academicYear.replace("-", ""), seq));
             row.setAcademicYear(academicYear);
             row.setProposalType(TYPES[i]);
             row.setTitle(titleOf(TYPES[i], academicYear));
@@ -121,6 +143,57 @@ public class ProposalService {
     public List<Map<String, Object>> projects(long proposalId) {
         get(proposalId);
         return mapper.projects(proposalId);
+    }
+
+    /**
+     * 维护配套项目：只允许在原建议下更新，不能跨建议移动。
+     *
+     * <p>年度建议的配套项目清单需要能落到负责人、截止日期和执行状态；
+     * 项目仍属于建议附件，不是独立的项目立项实体。
+     */
+    @Transactional
+    public void updateProject(long proposalId, long projectId, ProjectUpdateCommand command) {
+        get(proposalId);
+        if (command == null) {
+            throw new IllegalArgumentException("配套项目内容不能为空");
+        }
+        String itemName = trimToNull(command.getItemName());
+        if (itemName == null) {
+            throw new IllegalArgumentException("配套项目名称不能为空");
+        }
+        String status = trimToNull(command.getStatus());
+        if (status == null) {
+            status = "PLANNED";
+        }
+        if (!PROJECT_STATUSES.contains(status)) {
+            throw new IllegalArgumentException("配套项目状态不合法：" + status);
+        }
+        String dueDate = trimToNull(command.getDueDate());
+        if (dueDate != null) {
+            try {
+                LocalDate.parse(dueDate);
+            } catch (DateTimeParseException ex) {
+                throw new IllegalArgumentException("截止日期格式应为 YYYY-MM-DD");
+            }
+        }
+        command.setItemName(itemName);
+        command.setDescription(trimToNull(command.getDescription()));
+        command.setDeliverable(trimToNull(command.getDeliverable()));
+        command.setDueDate(dueDate);
+        command.setStatus(status);
+
+        int updated = mapper.updateProject(proposalId, projectId, command);
+        if (updated == 0) {
+            throw new IllegalArgumentException("配套项目不存在：" + projectId);
+        }
+    }
+
+    private static String trimToNull(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
     private void changeStatus(long proposalId, String from, String to, String message) {

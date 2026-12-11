@@ -1,72 +1,64 @@
 <template>
   <main class="page">
-    <section class="hero">
-      <div class="hero-glow" aria-hidden="true"></div>
-      <span class="kicker">数据底座 · 技能分析 · 需求预测</span>
-      <h1>把公开招聘数据，连成一条可回溯的证据链</h1>
-      <p>
-        {{ fmt(rowCount) }} 行智联招聘 2024 公开岗位样本已经入库，去重后生成
-        {{ fmt(stats.postings) }} 条招聘需求：每条记录都带来源、批次与操作人，
-        统计口径可回溯到具体批次，预测结果可复算。
-      </p>
-
-      <div class="hero-stats">
-        <router-link class="hero-stat" to="/masterdata">
-          <span>招聘需求</span>
-          <strong>{{ fmt(shownPostings) }}</strong>
-          <small>数据集 {{ fmt(rowCount) }} 行，同键覆盖后去重</small>
-          <div class="hero-stat-bar" aria-hidden="true"><i :style="{ width: '100%' }"></i></div>
-        </router-link>
-        <router-link class="hero-stat" to="/masterdata">
-          <span>覆盖企业</span>
-          <strong>{{ fmt(shownEnterprises) }}</strong>
-          <small>按企业名称去重</small>
-          <div class="hero-stat-bar" aria-hidden="true"><i :style="{ width: '72%' }"></i></div>
-        </router-link>
-        <router-link class="hero-stat" to="/analysis">
-          <span>覆盖城市</span>
-          <strong>{{ fmt(shownCities) }}</strong>
-          <small>以长三角为主，每个数值可回到批次</small>
-          <div class="hero-stat-bar" aria-hidden="true"><i :style="{ width: '38%' }"></i></div>
-        </router-link>
-      </div>
-
-      <div class="hero-actions">
+    <PageHeader
+      kicker="数据底座 · 技能分析 · 需求预测"
+      title="总览看板"
+      description="公开招聘数据从接入、复核到统计与预测的完整链路。每个数字都能回到批次，预测结果可复算。"
+    >
+      <template #actions>
         <router-link class="button" to="/imports">导入岗位数据</router-link>
-        <router-link class="button button-ghost" to="/reviews">处理待复核</router-link>
-        <router-link class="button button-ghost" to="/forecast">生成需求预测</router-link>
-      </div>
+        <router-link class="button ghost" to="/reviews">处理待复核</router-link>
+        <router-link class="button ghost" to="/forecast">生成需求预测</router-link>
+      </template>
+    </PageHeader>
+
+    <section class="kpi-strip">
+      <router-link class="kpi-card" to="/masterdata">
+        <span class="kpi-label">招聘需求</span>
+        <strong class="kpi-value">{{ fmt(shownPostings) }}</strong>
+        <span class="kpi-note">数据集 {{ fmt(rowCount) }} 行，同键覆盖后去重</span>
+      </router-link>
+      <router-link class="kpi-card" to="/masterdata">
+        <span class="kpi-label">覆盖企业</span>
+        <strong class="kpi-value">{{ fmt(shownEnterprises) }}</strong>
+        <span class="kpi-note">按企业名称去重</span>
+      </router-link>
+      <router-link class="kpi-card" to="/analysis">
+        <span class="kpi-label">覆盖城市</span>
+        <strong class="kpi-value">{{ fmt(shownCities) }}</strong>
+        <span class="kpi-note">以长三角为主，可按区域生成统计快照</span>
+      </router-link>
     </section>
 
     <section class="section">
       <div class="section-head">
-        <h2>从哪里开始</h2>
-        <span class="muted">按顺序走一遍，就是一条完整的业务闭环</span>
+        <h2>业务闭环</h2>
+        <span class="muted">按顺序走一遍，就是一条完整的证据链</span>
       </div>
 
-      <div class="steps">
-        <router-link class="step-card" to="/sources">
-          <span class="step-no">1</span>
+      <div class="flow-grid">
+        <router-link class="flow-step" to="/sources">
+          <span>1</span>
           <h3>确认数据来源</h3>
-          <p>未授权来源整批拒绝入库；每条来源登记授权方式与合规说明。</p>
+          <p>未授权来源整批拒绝入库，登记授权方式与合规说明。</p>
         </router-link>
-        <router-link class="step-card" to="/imports">
-          <span class="step-no">2</span>
+        <router-link class="flow-step" to="/imports">
+          <span>2</span>
           <h3>导入岗位数据</h3>
-          <p>上传 CSV，逐行校验后整批入库，重复文件按指纹幂等返回既有批次。</p>
+          <p>上传 CSV，逐行校验后整批入库，重复文件幂等返回。</p>
         </router-link>
-        <router-link class="step-card" to="/skills">
-          <span class="step-no">3</span>
+        <router-link class="flow-step" to="/skills">
+          <span>3</span>
           <h3>复核技能抽取</h3>
-          <p>关键字段人工复核后才进入统计；低风险字段按置信度自动生效。</p>
+          <p>关键字段人工复核后进入统计，低风险字段按置信度生效。</p>
         </router-link>
-        <router-link class="step-card" to="/analysis">
-          <span class="step-no">4</span>
+        <router-link class="flow-step" to="/analysis">
+          <span>4</span>
           <h3>查看热度与关联</h3>
-          <p>按区域与时间窗查看技能热度、趋势与关联网络，每个数值可回到批次。</p>
+          <p>按区域与时间窗查看技能热度、趋势与关联网络。</p>
         </router-link>
-        <router-link class="step-card" to="/forecast">
-          <span class="step-no">5</span>
+        <router-link class="flow-step" to="/forecast">
+          <span>5</span>
           <h3>发布需求预测</h3>
           <p>发布预测快照，查看数值区间、预警清单与复算结果。</p>
         </router-link>
@@ -109,6 +101,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { get } from '../api/client'
+import PageHeader from '../components/PageHeader.vue'
 import { useAuthStore } from '../stores/auth'
 import { useCountUp } from '../composables/useCountUp'
 

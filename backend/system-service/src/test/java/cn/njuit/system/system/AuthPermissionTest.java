@@ -97,10 +97,11 @@ class AuthPermissionTest {
         insertRole(4L, "MAJOR_LEAD", "MAJOR_LEAD");
         insertRole(5L, "TEACHER", "TEACHER");
 
-        insertPerm(1L, "DATA_VIEW", "数据查看");
-        insertPerm(2L, "DATA_IMPORT", "数据导入");
-        insertPerm(3L, "AUDIT_VIEW", "审计查看");
-        insertPerm(4L, "PROPOSAL_REVIEW", "建议评审");
+        insertPerm(1L, "masterdata_view", "数据查看", "VIEW");
+        insertPerm(2L, "import_manage", "数据导入", "WRITE");
+        insertPerm(3L, "audit_view", "审计查看", "VIEW");
+        insertPerm(4L, "review_decide", "建议评审", "DECIDE");
+        insertPerm(5L, "audit_export", "审计导出", "EXPORT");
 
         grantRole(1L, 1L);
         grantRole(2L, 2L);
@@ -117,6 +118,7 @@ class AuthPermissionTest {
         grantPerm(2L, 2L);
         grantPerm(3L, 1L);
         grantPerm(3L, 3L);
+        grantPerm(3L, 5L);
         grantPerm(4L, 1L);
         grantPerm(4L, 4L);
         grantPerm(5L, 1L);
@@ -132,9 +134,9 @@ class AuthPermissionTest {
                 + " VALUES (?, ?, ?, ?, 1)", id, code, code, type);
     }
 
-    private void insertPerm(long id, String code, String name) {
+    private void insertPerm(long id, String code, String name, String action) {
         jdbc.update("INSERT INTO sys_permission (id, perm_code, perm_name, module, action)"
-                + " VALUES (?, ?, ?, 'SYSTEM', 'VIEW')", id, code, name);
+                + " VALUES (?, ?, ?, 'SYSTEM', ?)", id, code, name, action);
     }
 
     private void grantRole(long userId, long roleId) {
@@ -150,7 +152,7 @@ class AuthPermissionTest {
     @Test
     void teacherImportIsDeniedAndAudited() {
         assertThrows(AccessDeniedException.class,
-                () -> authorizationService.require(5L, "DATA_IMPORT", "import", "42"));
+                () -> authorizationService.require(5L, "import_manage", "import", "42"));
 
         Map<String, Object> row = jdbc.queryForMap(
                 "SELECT result, event_type, object_type, object_id FROM audit_log"
@@ -163,12 +165,30 @@ class AuthPermissionTest {
 
     @Test
     void auditorIsReadOnly() {
-        authorizationService.require(3L, "DATA_VIEW", "stats", "1");
+        authorizationService.require(3L, "masterdata_view", "stats", "1");
         assertThrows(AccessDeniedException.class,
-                () -> authorizationService.require(3L, "DATA_IMPORT", "import", "1"));
+                () -> authorizationService.require(3L, "import_manage", "import", "1"));
         Integer denied = jdbc.queryForObject("SELECT COUNT(*) FROM audit_log WHERE user_id = 3 AND result = 'DENIED'",
                 Integer.class);
         assertEquals(1, denied.intValue());
+    }
+
+    @Test
+    void auditorCanViewAndExportAudit() {
+        // 回归：种子权限码为小写 module_action，审计员查看审计日志曾被误判为写权限
+        authorizationService.require(3L, "audit_view", "AUDIT_LOG", "*");
+        authorizationService.require(3L, "audit_export", "AUDIT_LOG", "*");
+    }
+
+    @Test
+    void auditorWriteIsDeniedEvenIfMisconfigured() {
+        jdbc.update("INSERT INTO sys_permission (id, perm_code, perm_name, module, action)"
+                + " VALUES (77, 'source_manage', '数据源管理', 'data', 'WRITE')");
+        jdbc.update("INSERT INTO sys_role_permission (role_id, perm_id, granted_by) VALUES (3, 77, 1)");
+        permissionCache.evict(3L);
+
+        assertThrows(AccessDeniedException.class,
+                () -> authorizationService.require(3L, "source_manage", "SOURCE", "1"));
     }
 
     @Test

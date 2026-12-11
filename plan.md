@@ -2,10 +2,10 @@
 
 | 项 | 内容 |
 |---|---|
-| 状态 | 草案（v0.5 修订，待评审） |
-| 日期 | 2026-12-03 |
-| 版本 | v0.5（v0.2 微服务化，v0.3 轻量化，v0.4 接入智联招聘 2024 数据集 13,464 条，v0.5 开发代理默认端口与登录链路修复） |
-| 关联 | spec.md v0.5、db-design.md v0.4、constitution.md v0.1、tasks.md |
+| 状态 | 草案（v0.6 修订，待评审） |
+| 日期 | 2026-12-11 |
+| 版本 | v0.7（v0.2 微服务化，v0.3 轻量化，v0.4 接入智联招聘 2024 数据集 13,464 条，v0.5 开发代理默认端口与登录链路修复，v0.6 账号新增/停用 AC-28，v0.7 知识点自由新增与映射 AC-29） |
+| 关联 | spec.md v0.6、db-design.md v0.4、constitution.md v0.1、tasks.md |
 | 下游 | docs/api-contract.md（接口骨架）、docs/prompts/ai-business-prompts.md（AI 提示词资产） |
 
 > B1 已裁决（2026-11-27）：首版交付规格、原型与可运行实现，按 `tasks.md` 的 7 个 Phase 执行。
@@ -86,6 +86,15 @@ stateDiagram-v2
 - 异步：长任务写入 DB 任务表（`extract_task`、`forecast_snapshot.status`），XXL-Job 轮询推进；跨服务通知走 Feign 幂等接口，不做全局顺序依赖。
 - 热点：统计快照按 `(region, period)` 预聚合，读多写少；抽取/预测为异步任务，接口只返回任务号。
 
+### 4.1 预测与评估实现要点（REQ-07 / REQ-08 / REQ-09）
+
+- **模型**：`LINEAR`（本地 OLS 趋势 + 残差区间）、`HOLT`（阻尼趋势，α/β/φ 网格取最小 SSE）、`AUTO`（LINEAR 与 HOLT 分别滚动回测，按 WAPE 并比 MAE 选优）、`MIMO`（外部 API，需配置密钥；批量逐对象调用、每维上限 5 个，不写回测指标、不生成预警）；样本门槛统一 30 期，MIMO 为 12 期。
+- **批量维度**：JOB / SKILL 跨城市汇总月度热度（同周期多快照先按最新快照去重），REGION 使用 `POSTING_TREND`；年值 = 未来 12 个月预测合计，95% 区间由残差 √12 放大并随预测年递增；样本 <30 只输出趋势参考，<12 跳过。
+- **评估**：rolling holdout（≥24 期留 6、≥14 期留 4、其余留 2），WAPE = Σ|误差| / Σ实际值，MAE/RMSE 按留出期数加权，仅纳入样本充足对象；没有可回测对象时返回空评估、不写 0 误差；结果写 `forecast_eval` 并回写 `forecast_model.eval_metric`。
+- **预警**：每个实体只取首年结果，\|增速\| ≥ 阈值（默认 20%，请求可覆盖）才生成；JOB_DEMAND_RISE / JOB_DEMAND_FALL、SKILL_SURGE / SKILL_DECLINE，样本不足不预警。
+- **复算**：同快照按已存 `forecast_input_series` 重跑，写 `recompute_value` / `recompute_diff`，不改发布值（AC-16）。
+- **前端**：单面板同时呈现区域、岗位、技能三块预测，不再用维度 tab；一次「发起三维批量预测」顺序生成三个快照，各块独立排行、评估与单行趋势，排行按预测年值降序；趋势图按真实月份定位、缺月不连线，预测点换算为「年均月需求」（年值 ÷ 12）。
+
 ## 5. 验收路径（AC → 测试）
 
 测试路径 = `backend/<service>-service/src/test/java/cn/njuit/<svc>/<module>/<Class>.java`；下表「测试类」列省略前缀，只写 `<module>/<Class>`，服务列给出 `<service>`。契约测试在 `backend/contract-test/`。
@@ -119,17 +128,19 @@ stateDiagram-v2
 | AC-25 | system/review/OverwriteReviewTest | system+data |
 | AC-26 | ai/extract/PromptVersionReplayTest | ai |
 | AC-27 | data/ingest/DatasetLoadTest | data |
+| AC-28 | system/UserAdminTest | system |
+| AC-29 | curriculum/KnowledgePointAdminTest | curriculum |
 
 ## 6. 里程碑与风险
 
 | 里程碑 | 范围 | 完成判据 |
 |---|---|---|
 | M1 基座 | common、gateway、Nacos、Feign 骨架、CI、Flyway 基线 | 5 服务可启动，网关路由通，冒烟通过 |
-| M2 系统域 | 账号/角色/权限/审计/复核单 | AC-20/21/22/25 通过 |
+| M2 系统域 | 账号/角色/权限/审计/复核单 | AC-20/21/22/25/28 通过 |
 | M3 数据域 | 来源/批次/主数据/版本/质量/统计 | AC-01..06、11、12、23、24 通过 |
 | M4 AI 域 | 抽取/复核/预测/预警/评估 | AC-07..10、13..16、26 通过 |
-| M5 课程与建议 | 映射/课程/知识点/案例/建议 | AC-17、18、19 通过 |
-| M6 联调交付 | 端到端、压测、导出、部署 | 27 条 AC 全绿，部署文档可复现 |
+| M5 课程与建议 | 映射/课程/知识点/案例/建议 | AC-17、18、19、29 通过 |
+| M6 联调交付 | 端到端、压测、导出、部署 | 29 条 AC 全绿，部署文档可复现 |
 
 | 风险 | 说明 | 对策 |
 |---|---|---|
@@ -147,7 +158,7 @@ stateDiagram-v2
 
 - [x] 服务边界与 db-design 的 schema 归属一致，无跨库 JOIN
 - [x] 状态机、事务表、幂等键与 spec 的 INV-01..10 逐条对应
-- [x] 27 条 AC 均有测试类与归属服务
+- [x] 29 条 AC 均有测试类与归属服务
 - [x] 接口清单不在本文重复（指向 docs/api-contract.md）
 - [x] 提示词契约不在本文重复（指向 docs/prompts/ai-business-prompts.md）
 - [x] Java 8 相关约束指向 constitution.md，不重复

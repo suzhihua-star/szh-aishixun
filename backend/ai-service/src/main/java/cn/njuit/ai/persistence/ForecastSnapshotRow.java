@@ -15,6 +15,7 @@ public class ForecastSnapshotRow {
     private int rowCount;
     private String snapshotHash;
     private String minSampleNote;
+    private String analysisNote;
     private Long createdBy;
 
     public Long getId() {
@@ -95,6 +96,14 @@ public class ForecastSnapshotRow {
 
     public void setMinSampleNote(String minSampleNote) {
         this.minSampleNote = minSampleNote;
+    }
+
+    public String getAnalysisNote() {
+        return analysisNote;
+    }
+
+    public void setAnalysisNote(String analysisNote) {
+        this.analysisNote = analysisNote;
     }
 
     public Long getCreatedBy() {

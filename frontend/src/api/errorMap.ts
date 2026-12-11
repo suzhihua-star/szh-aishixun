@@ -28,7 +28,7 @@ const HINTS: Record<number, Omit<ErrorHint, 'key'>> = {
   1003: {
     title: '文件超出大小限制',
     reason: '上传文件超过服务允许的大小。',
-    action: '压缩或拆分文件（案例资源上限 5MB、数据集上限 20MB）后重试。'
+    action: '压缩或拆分文件（CSV 导入上限 50MB、案例资源 5MB、数据集 20MB）后重试。'
   },
   2001: {
     title: '登录已过期',

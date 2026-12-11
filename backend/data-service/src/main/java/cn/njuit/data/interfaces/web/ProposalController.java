@@ -1,6 +1,7 @@
 package cn.njuit.data.interfaces.web;
 
 import cn.njuit.common.web.ApiResponse;
+import cn.njuit.data.application.proposal.ProjectUpdateCommand;
 import cn.njuit.data.application.proposal.ProposalService;
 import cn.njuit.data.application.proposal.ProposalView;
 import java.util.List;
@@ -8,6 +9,7 @@ import java.util.Map;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -67,6 +69,14 @@ public class ProposalController {
     @GetMapping("/{id}/projects")
     public ApiResponse<List<Map<String, Object>>> projects(@PathVariable Long id) {
         return ApiResponse.ok(proposalService.projects(id));
+    }
+
+    /** 维护配套项目的负责人、截止日期与执行状态（AC-18）。 */
+    @PutMapping("/{proposalId}/projects/{projectId}")
+    public ApiResponse<Void> updateProject(@PathVariable Long proposalId, @PathVariable Long projectId,
+            @RequestBody ProjectUpdateCommand command) {
+        proposalService.updateProject(proposalId, projectId, command);
+        return ApiResponse.ok(null);
     }
 
     /** 生成请求体。 */

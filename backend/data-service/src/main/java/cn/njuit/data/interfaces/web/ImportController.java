@@ -7,6 +7,7 @@ import cn.njuit.data.application.ingest.ImportOutcome;
 import cn.njuit.data.application.ingest.ImportRow;
 import cn.njuit.data.application.ingest.IngestApplicationService;
 import cn.njuit.data.application.ingest.OverwriteReviewService;
+import cn.njuit.data.application.masterdata.RegionDictionary;
 import cn.njuit.data.interfaces.web.dto.BatchView;
 import cn.njuit.data.interfaces.web.dto.ImportRequestDto;
 import cn.njuit.data.interfaces.web.dto.ImportRowRequest;
@@ -42,15 +43,18 @@ public class ImportController {
     private final ImportBatchMapper importBatchMapper;
     private final DataSourceMapper dataSourceMapper;
     private final OverwriteReviewService overwriteReviewService;
+    private final RegionDictionary regionDictionary;
 
     public ImportController(IngestApplicationService ingestApplicationService,
                             ImportBatchMapper importBatchMapper,
                             DataSourceMapper dataSourceMapper,
-                            OverwriteReviewService overwriteReviewService) {
+                            OverwriteReviewService overwriteReviewService,
+                            RegionDictionary regionDictionary) {
         this.ingestApplicationService = ingestApplicationService;
         this.importBatchMapper = importBatchMapper;
         this.dataSourceMapper = dataSourceMapper;
         this.overwriteReviewService = overwriteReviewService;
+        this.regionDictionary = regionDictionary;
     }
 
     @PostMapping
@@ -71,7 +75,14 @@ public class ImportController {
         List<ImportRowRequest> incoming = request.getRows() == null
                 ? Collections.<ImportRowRequest>emptyList() : request.getRows();
         for (ImportRowRequest row : incoming) {
-            rows.add(row.toDomain());
+            ImportRow domain = row.toDomain();
+            if (isBlank(domain.province()) && !isBlank(domain.city())) {
+                String province = regionDictionary.provinceOf(domain.city());
+                if (province != null) {
+                    domain = domain.withProvince(province);
+                }
+            }
+            rows.add(domain);
         }
         long operator = userId == null ? 0L : userId.longValue();
         ImportOutcome outcome = ingestApplicationService.importBatch(new ImportCommand(

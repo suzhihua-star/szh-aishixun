@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -67,16 +68,41 @@ public class SourceController {
     }
 
     @PostMapping("/{id}/authorize")
-    public ResponseEntity<ApiResponse<SourceView>> authorize(@PathVariable("id") long id,
-                                                             @RequestBody(required = false) AuthorizeRequest request) {
+    public ResponseEntity<ApiResponse<SourceView>> authorize(
+            @PathVariable("id") long id,
+            @RequestBody(required = false) AuthorizeRequest request,
+            @RequestHeader(value = "X-User-Id", required = false) Long userId,
+            @RequestHeader(value = "X-User-Roles", required = false) String roles) {
+        // 权限矩阵里 source_manage 只授予 SYSTEM_ADMIN；网关透传角色后，服务端仍需二次校验（AC-21）。
+        if (!hasSystemAdminRole(roles)) {
+            return ResponseEntity.status(403)
+                    .body(ApiResponse.error(ErrorCode.ROLE_DENIED, "仅系统管理员可授权数据来源"));
+        }
+        // INV-01 要求授权可追溯到操作人；没有用户标识时宁可不授权，也不写入 0 号操作人。
+        if (userId == null) {
+            return ResponseEntity.status(403)
+                    .body(ApiResponse.error(ErrorCode.ROLE_DENIED, "缺少操作人身份，无法记录授权人"));
+        }
         SourceRecord existing = dataSourceMapper.findById(id);
         if (existing == null) {
             return ResponseEntity.status(404)
                     .body(ApiResponse.error(ErrorCode.NOT_FOUND, "来源不存在：" + id));
         }
         String doc = request == null ? null : request.getDocRef();
-        dataSourceMapper.authorize(id, doc, LocalDate.now(), Long.valueOf(0L));
+        dataSourceMapper.authorize(id, doc, LocalDate.now(), userId);
         return ResponseEntity.ok(ApiResponse.ok(new SourceView(dataSourceMapper.findById(id))));
+    }
+
+    private static boolean hasSystemAdminRole(String roles) {
+        if (roles == null || roles.trim().isEmpty()) {
+            return false;
+        }
+        for (String role : roles.split(",")) {
+            if ("SYSTEM_ADMIN".equals(role.trim())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean isBlank(String value) {

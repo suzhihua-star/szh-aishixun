@@ -128,6 +128,16 @@ export const router = createRouter({
           }
         },
         {
+          path: 'knowledge-points',
+          name: 'knowledge-points',
+          component: () => import('@/views/KnowledgePointView.vue'),
+          meta: {
+            title: '知识点',
+            menu: 'knowledge',
+            roles: ['SYSTEM_ADMIN', 'MAJOR_LEAD', 'TEACHER', 'DATA_ANALYST', 'AUDITOR']
+          }
+        },
+        {
           path: 'cases',
           name: 'cases',
           component: () => import('@/views/CaseResourceView.vue'),

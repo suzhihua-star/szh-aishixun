@@ -2,7 +2,10 @@ package cn.njuit.curriculum.interfaces.web;
 
 import cn.njuit.common.web.ApiResponse;
 import cn.njuit.common.web.ErrorCode;
+import cn.njuit.curriculum.application.curriculum.DuplicateCourseException;
+import cn.njuit.curriculum.application.curriculum.DuplicateKnowledgePointException;
 import cn.njuit.curriculum.application.curriculum.FileTooLargeException;
+import java.util.NoSuchElementException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -26,6 +29,31 @@ public class CurriculumExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleMultipartTooLarge(MaxUploadSizeExceededException ex) {
         return ResponseEntity.status(ErrorCode.FILE_TOO_LARGE.httpStatus())
                 .body(ApiResponse.error(ErrorCode.FILE_TOO_LARGE, "文件超出大小限制"));
+    }
+
+    @ExceptionHandler(DuplicateCourseException.class)
+    public ResponseEntity<ApiResponse<Void>> handleDuplicateCourse(DuplicateCourseException ex) {
+        return ResponseEntity.status(ErrorCode.DUPLICATE.httpStatus())
+                .body(ApiResponse.error(ErrorCode.DUPLICATE, ex.getMessage()));
+    }
+
+    @ExceptionHandler(DuplicateKnowledgePointException.class)
+    public ResponseEntity<ApiResponse<Void>> handleDuplicateKnowledgePoint(
+            DuplicateKnowledgePointException ex) {
+        return ResponseEntity.status(ErrorCode.DUPLICATE.httpStatus())
+                .body(ApiResponse.error(ErrorCode.DUPLICATE, ex.getMessage()));
+    }
+
+    @ExceptionHandler(RoleDeniedException.class)
+    public ResponseEntity<ApiResponse<Void>> handleRoleDenied(RoleDeniedException ex) {
+        return ResponseEntity.status(ErrorCode.ROLE_DENIED.httpStatus())
+                .body(ApiResponse.error(ErrorCode.ROLE_DENIED, ex.getMessage()));
+    }
+
+    @ExceptionHandler(NoSuchElementException.class)
+    public ResponseEntity<ApiResponse<Void>> handleNotFound(NoSuchElementException ex) {
+        return ResponseEntity.status(ErrorCode.NOT_FOUND.httpStatus())
+                .body(ApiResponse.error(ErrorCode.NOT_FOUND, ex.getMessage()));
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

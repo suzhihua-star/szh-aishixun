@@ -9,20 +9,21 @@
         </span>
       </router-link>
 
-      <div class="nav-block">
-        <p class="nav-label">工作台</p>
-        <nav aria-label="主导航">
+      <nav class="nav-block" aria-label="主导航">
+        <div v-for="group in visibleGroups" :key="group.label" class="nav-group">
+          <p class="nav-label">{{ group.label }}</p>
           <router-link
-            v-for="item in visibleMenus"
+            v-for="item in group.items"
             :key="item.menu"
             :to="item.path"
             class="nav-item"
+            :class="{ active: isMenuActive(item.path) }"
           >
             <span class="nav-dot" aria-hidden="true"></span>
             <span>{{ item.label }}</span>
           </router-link>
-        </nav>
-      </div>
+        </div>
+      </nav>
 
       <div class="sidebar-foot">
         <div class="user-line">
@@ -76,7 +77,7 @@ const route = useRoute()
 const router = useRouter()
 const paletteOpen = ref(false)
 
-const ALL_MENUS = [
+const MENU_ITEMS = [
   { menu: 'dashboard', path: '/', label: '总览看板' },
   { menu: 'sources', path: '/sources', label: '数据来源' },
   { menu: 'imports', path: '/imports', label: '导入管理' },
@@ -85,6 +86,7 @@ const ALL_MENUS = [
   { menu: 'skills', path: '/skills', label: '技能复核' },
   { menu: 'analysis', path: '/analysis', label: '热度分析' },
   { menu: 'courses', path: '/courses', label: '课程覆盖' },
+  { menu: 'knowledge', path: '/knowledge-points', label: '知识点' },
   { menu: 'cases', path: '/cases', label: '案例资源' },
   { menu: 'proposals', path: '/proposals', label: '年度建议' },
   { menu: 'audit', path: '/audit', label: '审计日志' },
@@ -93,10 +95,33 @@ const ALL_MENUS = [
   { menu: 'alerts', path: '/alerts', label: '预警清单' }
 ]
 
+/** 导航按「看 → 管 → 用」分组，避免 14 个入口同权重平铺。 */
+const NAV_GROUPS: Array<{ label: string; menus: string[] }> = [
+  { label: '工作台', menus: ['dashboard'] },
+  { label: '数据底座', menus: ['sources', 'imports', 'masterdata', 'reviews', 'skills'] },
+  { label: '分析预测', menus: ['analysis', 'forecast', 'alerts'] },
+  { label: '教学资源', menus: ['courses', 'knowledge', 'cases', 'proposals'] },
+  { label: '系统治理', menus: ['audit', 'users'] }
+]
+
 /** 只渲染当前角色可进入的入口；直接输入 URL 由路由守卫拦截。 */
-const visibleMenus = computed(() => ALL_MENUS.filter((item) => auth.canSee(item.menu)))
+const visibleMenus = computed(() => MENU_ITEMS.filter((item) => auth.canSee(item.menu)))
+const visibleGroups = computed(() =>
+  NAV_GROUPS.map((group) => ({
+    label: group.label,
+    items: group.menus
+      .map((menu) => visibleMenus.value.find((item) => item.menu === menu))
+      .filter((item): item is (typeof MENU_ITEMS)[number] => Boolean(item))
+  })).filter((group) => group.items.length > 0)
+)
 const paletteItems = computed(() => visibleMenus.value.map(({ label, path }) => ({ label, path })))
 const pageTitle = computed(() => (route.meta.title as string | undefined) ?? '工作台')
+/** 菜单高亮：根路径只认完全匹配，其余支持详情页前缀（如 /imports/12）。 */
+function isMenuActive(path: string): boolean {
+  return path === '/'
+    ? route.path === '/'
+    : route.path === path || route.path.startsWith(`${path}/`)
+}
 const displayName = computed(() => auth.user?.displayName || auth.user?.username || '未登录')
 const roleLabel = computed(() => auth.roles[0] ?? '—')
 const initial = computed(() => displayName.value.slice(0, 1).toUpperCase())

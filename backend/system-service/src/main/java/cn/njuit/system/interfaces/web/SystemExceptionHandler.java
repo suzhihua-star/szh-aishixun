@@ -5,6 +5,7 @@ import cn.njuit.common.web.ErrorCode;
 import cn.njuit.system.application.audit.AuditUnavailableException;
 import cn.njuit.system.application.review.ReviewSelfDeniedException;
 import java.util.NoSuchElementException;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -28,6 +29,13 @@ public class SystemExceptionHandler {
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ApiResponse<Void>> onInvalidArgument(IllegalArgumentException ex) {
         ErrorCode code = ErrorCode.INVALID_ARGUMENT;
+        return ResponseEntity.status(code.httpStatus())
+                .body(ApiResponse.error(code, ex.getMessage()));
+    }
+
+    @ExceptionHandler(DuplicateKeyException.class)
+    public ResponseEntity<ApiResponse<Void>> onDuplicate(DuplicateKeyException ex) {
+        ErrorCode code = ErrorCode.DUPLICATE;
         return ResponseEntity.status(code.httpStatus())
                 .body(ApiResponse.error(code, ex.getMessage()));
     }

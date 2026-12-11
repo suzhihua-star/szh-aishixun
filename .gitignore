@@ -28,3 +28,13 @@ backups/
 
 # 本机 AI 密钥（勿提交）
 .env.ai.local
+
+# Python 缓存
+__pycache__/
+*.pyc
+
+# 模拟/回填生成的中间数据（体积大，可由脚本重跑）
+build/
+
+# 课程案例运行时存储（源文件在 docs/cases）
+backend/curriculum-service/data/

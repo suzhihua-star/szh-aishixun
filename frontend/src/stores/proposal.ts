@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ApiError, get, post } from '../api/client'
+import { ApiError, get, post, put } from '../api/client'
 import type { ProposalEvidence, ProposalProject, ProposalView } from '../types/api'
 
 interface ProposalState {
@@ -81,9 +81,33 @@ export const useProposalStore = defineStore('proposal', {
       this.notice = null
       try {
         this.items = await post<ProposalView[]>('/proposals/generate', { academicYear: this.year })
-        this.notice = `已生成 ${this.items.length} 条建议（每年至少 4 项）。`
+        this.notice = `已加载 ${this.items.length} 条建议（同一年度不会重复生成）。`
       } catch (err) {
         this.error = err instanceof ApiError ? err.message : '生成年度建议失败'
+      } finally {
+        this.submitting = false
+      }
+    },
+    async updateProject(
+      proposalId: number,
+      projectId: number,
+      payload: {
+        itemName: string
+        description: string | null
+        deliverable: string | null
+        ownerId: number | null
+        dueDate: string | null
+        status: string
+      }
+    ): Promise<void> {
+      this.submitting = true
+      this.error = null
+      try {
+        await put<void>(`/proposals/${proposalId}/projects/${projectId}`, payload)
+        await this.loadDetail(proposalId)
+        this.notice = '配套项目已保存。'
+      } catch (err) {
+        this.error = err instanceof ApiError ? err.message : '配套项目保存失败'
       } finally {
         this.submitting = false
       }

@@ -172,6 +172,30 @@ class ExtractReviewTest {
         assertTrue(countEligible() >= 1);
     }
 
+    @Test
+    void staleJobResultGetsBusinessErrorInsteadOfForeignKeyFailure() {
+        long jobId = seedJob();
+        long skillId = seedSkill("Vue");
+        long taskId = extractTaskService.enqueue(Arrays.asList(Long.valueOf(jobId)), "extract-v1", 1L);
+        extractTaskService.claimNext();
+        long resultId = extractTaskService.recordResult(taskId, jobId, null, "熟悉 Vue",
+                Long.valueOf(skillId), "TECH", Double.valueOf(0.9), "KEY", "extract-v1", 1L);
+
+        // 模拟岗位数据重导：把结果指向一个已不存在的 job_id，直接插 job_skill 会触发外键异常。
+        jdbc.update("UPDATE extract_result SET job_id = 999999999 WHERE id = ?", resultId);
+
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> reviewService.approve(resultId, 5L));
+        assertTrue(error.getMessage().contains("岗位数据已更新"), "应给出可操作的业务提示");
+        assertEquals("PENDING", jdbc.queryForObject(
+                "SELECT review_status FROM extract_result WHERE id = ?", String.class, resultId),
+                "失败时不得留下半复核状态");
+
+        reviewService.reject(resultId, 5L, "岗位已失效");
+        assertEquals("REJECTED", jdbc.queryForObject(
+                "SELECT review_status FROM extract_result WHERE id = ?", String.class, resultId));
+    }
+
     // ---- helpers ----
 
     private Integer countEligible() {

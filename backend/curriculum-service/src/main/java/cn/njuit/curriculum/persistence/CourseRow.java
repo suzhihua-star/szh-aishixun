@@ -10,6 +10,11 @@ public class CourseRow {
     private Long id;
     private String courseCode;
     private String courseName;
+    private String majorCode;
+    private java.math.BigDecimal credit;
+    private Integer hours;
+    private String description;
+    private String status;
 
     public Long getId() {
         return id;
@@ -33,5 +38,45 @@ public class CourseRow {
 
     public void setCourseName(String courseName) {
         this.courseName = courseName;
+    }
+
+    public String getMajorCode() {
+        return majorCode;
+    }
+
+    public void setMajorCode(String majorCode) {
+        this.majorCode = majorCode;
+    }
+
+    public java.math.BigDecimal getCredit() {
+        return credit;
+    }
+
+    public void setCredit(java.math.BigDecimal credit) {
+        this.credit = credit;
+    }
+
+    public Integer getHours() {
+        return hours;
+    }
+
+    public void setHours(Integer hours) {
+        this.hours = hours;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
     }
 }

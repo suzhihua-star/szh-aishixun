@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
-import { ApiError, get, put } from '../api/client'
-import type { RoleView, UserView } from '../types/api'
+import { ApiError, del, get, post, put } from '../api/client'
+import type { CreateUserRequest, RoleView, UserView } from '../types/api'
 
 export const useUserAdminStore = defineStore('userAdmin', {
   state: () => ({
@@ -9,6 +9,8 @@ export const useUserAdminStore = defineStore('userAdmin', {
     selectedId: null as number | null,
     loading: false,
     saving: false,
+    creating: false,
+    deleting: false,
     error: '',
     notice: ''
   }),
@@ -59,6 +61,42 @@ export const useUserAdminStore = defineStore('userAdmin', {
         return false
       } finally {
         this.saving = false
+      }
+    },
+    async createUser(payload: CreateUserRequest): Promise<boolean> {
+      this.creating = true
+      this.error = ''
+      this.notice = ''
+      try {
+        const created = await post<UserView>('/users', payload)
+        this.users = [...this.users, created].sort((a, b) => a.id - b.id)
+        this.selectedId = created.id
+        this.notice = `已创建账号 ${created.username}`
+        return true
+      } catch (error) {
+        this.error = error instanceof ApiError ? error.message : '创建账号失败'
+        return false
+      } finally {
+        this.creating = false
+      }
+    },
+    async deleteUser(id: number): Promise<boolean> {
+      this.deleting = true
+      this.error = ''
+      this.notice = ''
+      try {
+        const updated = await del<UserView>(`/users/${id}`)
+        this.users = this.users.map((user) => (user.id === updated.id ? updated : user))
+        if (this.selectedId === updated.id) {
+          this.selectedId = updated.id
+        }
+        this.notice = `已停用账号 ${updated.username}`
+        return true
+      } catch (error) {
+        this.error = error instanceof ApiError ? error.message : '停用账号失败'
+        return false
+      } finally {
+        this.deleting = false
       }
     }
   }

@@ -84,10 +84,11 @@ deploy/              Docker Compose、Nginx 配置
 
 ## 8. 当前状态
 
-- 文档：`spec.md` v0.5（6 角色 / 10 条 INV / AC-01..27）、`constitution.md` v0.1、`plan.md` v0.5（微服务、轻量）、`db-design.md` v0.6（39 表 / 4 schema）、`tasks.md` v0.5（T001–T078 全部完成）、`docs/api-contract.md`、`docs/prompts/ai-business-prompts.md` v1.0.0、`docs/release-checklist.md`。
-- 代码：common / gateway / system / data / ai / curriculum 六模块已可运行；后端 137 例（33 个测试类）、前端 37 例测试通过；`scripts/start-demo.ps1` 一键起 MySQL 容器、五个服务、Vite。
+- 文档：`spec.md` v0.7（6 角色 / 10 条 INV / AC-01..29）、`constitution.md` v0.1、`plan.md` v0.7（微服务、轻量）、`db-design.md` v0.6（39 表 / 4 schema）、`tasks.md` v0.7（T001–T084 全部完成）、`docs/api-contract.md`、`docs/prompts/ai-business-prompts.md` v1.0.0、`docs/release-checklist.md`。
+- 代码：common / gateway / system / data / ai / curriculum 六模块已可运行；后端 198 例（39 个测试类）、前端 71 例单元测试 + 3 条 E2E 通过；`scripts/start-demo.ps1` 一键起 MySQL 容器、五个服务、Vite。系统管理员的账号新增/停用（AC-28，逻辑删除）已交付；知识点目录可自由新增并维护「技能 ↔ 知识点」关联（AC-29），新增后课程覆盖、案例上传与技能缺口即时联动；审计员 VIEW/EXPORT 权限判定已按小写权限码修正（AC-20 / AC-22）。
 - 本机演示端口：网关 18080（8080 被其他服务占用）、system 8081、data 8082、ai 8083、curriculum 8084、前端 5173；前端开发代理默认 `http://127.0.0.1:18080`（`.env.development`，可用 `VITE_PROXY_TARGET` 覆盖）。
 - 首期数据为智联招聘数据库 2024（13,464 行 × 19 列，2024-03-28～09-29），已全量入库为 13,380 条招聘需求 / 1,931 家企业 / 11,855 个岗位 / 270 个城市（batch IMP202612032004590001）；看板数字读自 `/api/v1/postings/overview`。预测按 1–2 年、不补造数据。
+- 人才需求预测（2026-12）：区域/岗位/技能三维单面板批量预测，LINEAR / HOLT / AUTO（滚动回测按 WAPE 选优）/ MIMO 四类模型；MIMO 批量逐对象云端调用（每维上限 5 个），不写回测指标、不生成预警；输出年值 + 95% 区间 + 排行 + 预警 + 白话决策建议（样本不足/WAPE 偏高/MIMO 无回测均会明示），评估写 `forecast_eval` 并回写模型指标；前端 `/forecast` 一次生成三维快照，候选、建议、排行与单行趋势同屏；快照管理支持按维度/状态/关键词筛选、备注名与逻辑删除（删除后结果 INVALID、未关预警 CLOSED，不物理删除）。数据现实：仅江苏（41 期）、南京（40 期）满足 30 期门槛，岗位/技能实体多为 10–23 期，只出趋势参考。
 - 服务发现（可选）：`scripts\start-demo.ps1 -Nacos` 启动 Nacos 2.2.3（默认开启鉴权，演示账号 nacos/nacos，仅绑定 127.0.0.1），四业务服务注册到 group `NJUIT_INDUSTRY`，网关用 `lb://` 路由；默认不带 `-Nacos` 时仍走 8081–8084 静态地址。
 - AI 接入（可选）：AI_PROVIDER=mimo + MIMO_API_KEY 启用 MiMo 实时抽取/归一（缺省 stub 不联网）；存量回填用 scripts/mimo_batch_export.py → mimo_batch_submit.py → mimo_batch_fetch.py → mimo_batch_writeback.py（Batch 云端执行，结果 PENDING 进待复核）。
-- 待办：无（T001–T078 全部完成）；浏览器 E2E（`pnpm e2e`，系统 Edge）与发布门禁见 `docs/release-checklist.md`。
+- 待办：无（T001–T084 全部完成）；浏览器 E2E（`pnpm e2e`，系统 Edge）与发布门禁见 `docs/release-checklist.md`。

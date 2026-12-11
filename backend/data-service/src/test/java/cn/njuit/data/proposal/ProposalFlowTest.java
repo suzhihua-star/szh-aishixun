@@ -4,8 +4,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.when;
 
 import cn.njuit.data.DataServiceApplication;
+import cn.njuit.data.application.proposal.ForecastLookupClient;
+import cn.njuit.data.application.proposal.ProjectUpdateCommand;
 import cn.njuit.data.application.proposal.ProposalService;
 import cn.njuit.data.application.proposal.ProposalView;
 import java.util.List;
@@ -16,6 +19,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -60,6 +64,9 @@ class ProposalFlowTest {
     @Autowired
     private DataSource dataSource;
 
+    @MockBean
+    private ForecastLookupClient forecastLookupClient;
+
     @BeforeEach
     void migrateAndClean() {
         Flyway.configure()
@@ -80,6 +87,8 @@ class ProposalFlowTest {
         jdbc.update("DELETE FROM stat_result");
         jdbc.update("DELETE FROM stat_snapshot");
         seedEvidenceSources();
+        Long forecastId = jdbc.queryForObject("SELECT MAX(id) FROM forecast_result", Long.class);
+        when(forecastLookupClient.latestPublishedId()).thenReturn(forecastId);
     }
 
     private void seedEvidenceSources() {
@@ -126,6 +135,47 @@ class ProposalFlowTest {
         }
         assertNotNull(projectProposalId, "应含项目清单类建议");
         assertTrue(proposalService.projects(projectProposalId).size() >= 1, "配套项目清单非空");
+    }
+
+    @Test
+    void generateAnnualIsIdempotentForSameYear() {
+        List<ProposalView> first = proposalService.generateAnnual("2024-2025", 7L);
+        List<ProposalView> second = proposalService.generateAnnual("2024-2025", 7L);
+
+        assertEquals(4, first.size());
+        assertEquals(4, second.size());
+        assertEquals(first.get(0).getId(), second.get(0).getId());
+        assertEquals(4, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM adjustment_proposal WHERE academic_year = '2024-2025'", Integer.class));
+    }
+
+    @Test
+    void updateProjectStoresOwnerDueDateAndStatus() {
+        List<ProposalView> views = proposalService.generateAnnual("2024-2025", 7L);
+        ProposalView projectProposal = views.stream()
+                .filter(view -> "ADD_PROJECT".equals(view.getProposalType()))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("缺少项目类建议"));
+        Map<String, Object> project = proposalService.projects(projectProposal.getId()).get(0);
+        long projectId = ((Number) project.get("id")).longValue();
+
+        ProjectUpdateCommand command = new ProjectUpdateCommand();
+        command.setItemName("产业数据看板（2026 版）");
+        command.setDescription("补充企业真实数据");
+        command.setDeliverable("看板原型 + 案例包");
+        command.setOwnerId(9L);
+        command.setDueDate("2026-12-31");
+        command.setStatus("IN_PROGRESS");
+        proposalService.updateProject(projectProposal.getId(), projectId, command);
+
+        Map<String, Object> updated = proposalService.projects(projectProposal.getId()).get(0);
+        assertEquals("产业数据看板（2026 版）", updated.get("itemName"));
+        assertEquals("IN_PROGRESS", updated.get("status"));
+        assertEquals("2026-12-31", String.valueOf(updated.get("dueDate")));
+        assertEquals(9L, ((Number) updated.get("ownerId")).longValue());
+
+        assertThrows(IllegalArgumentException.class,
+                () -> proposalService.updateProject(projectProposal.getId() + 1, projectId, command));
     }
 
     @Test

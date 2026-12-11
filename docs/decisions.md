@@ -124,7 +124,18 @@
 - 决策：
   1. approve 时若无 `skill_id`，按候选文本查字典，命中复用；未命中则插入 `data_db.skill`（`SK-AI*` 编码、`AI_EXTRACT` 分类、来源取 ZL2024），再写 `job_skill`（`extract_source='AI'`、记录复核人与模型版本）。
   2. `job_skill` 唯一键对 `posting_id=NULL` 不生效（MySQL NULL 互不相等），写库前按 `(job_id, skill_id, posting_id)` 显式查重，存在则更新、不存在再插入。
-  3. 统计快照按 `(metricCode, 区域, 窗口)` 去重：同样参数再 POST 返回既有快照，不随审批数据自动刷新。口径更新必须删除旧快照重建（生产由新窗口/新批次自然产生新快照）。
+  3. 统计快照按 `(metricCode, 区域, 窗口)` 去重：同样参数再 POST 返回既有快照，不随审批数据自动刷新。口径更新由 D-19 的 CALIBER 版本机制处理：新建快照并把旧 READY 快照置为 SUPERSEDED，原「删除旧快照重建」做法已废止。
   4. 区域参数：`city` 允许为空表示全省；城市匹配对「南京 / 南京市」做 CONCAT 容错。`city=null` 仍按非法参数拒绝（1001）。
 - 影响：演示库现存 1315 条 APPROVED（另 2 条 REJECTED）、583 个技能、695 条可统计技能要求；江苏省/南京重建后快照 23 个技能，全省快照 77 个，看板与热度分析恢复可用。
 - 回滚：删除 `SK-AI%` 技能与对应 `job_skill` 行，再按批次重建统计；快照按 `metric_code + scope` 单条删除。
+
+## D-19 技能趋势按发布月份展开，新增招聘需求趋势口径
+
+- **背景**：技能趋势图长期只有一期。排查发现三层原因：① 后端只接受 `SKILL_HEAT`，切到 `SKILL_TREND` 返回 400，前端保留旧快照；② `stat_result.period` 固定写窗口末日，23 个技能全落在同一天；③ 南京可统计技能行只有 23 条、全在 2024-07，即使按期展开也只有一期。
+- **决策**：
+  1. 技能热度/趋势按 `job_posting.publish_date` 所在月聚合，`period` 取当月 1 日；同一技能跨月写多条，排名按「同一周期内」计算。
+  2. 口径版本写进 `caliber_note` 前缀（技能 `CALIBER-2`），同指标的 READY 查询包含口径；新快照就绪后把同指标/窗口/范围的旧 READY 快照置为 `SUPERSEDED`，保留可追溯历史（INV-06）。V12 已将旧快照置为 SUPERSEDED。
+  3. 新增 `POSTING_TREND`：统计窗口内 `ACTIVE` 岗位/企业下的 `ACTIVE` 招聘需求条数，按发布月份聚合，不要求岗位技能已复核；实体类型 `REGION`、`entity_id=0`，口径 `CALIBER-1`。与技能口径分开成快照，不得混算。V13 扩展 `metric_code` 与 `entity_type` 枚举。
+  4. 前端只展示到月；单期数据不画线，改为「样本不足」提示，避免一个点被误读成趋势。
+- **后果**：南京 `POSTING_TREND` 快照 #29 返回 2024-05～09 共 5 期（29/91/89/115/21 条），确认月度口径生效；技能趋势仍受已复核数据覆盖限制，需继续补复核。后端 56 例、前端 39 例与 `typecheck` 全绿。
+- **状态**：Accepted（2026-12-10，data-service v13；`POST /stats/snapshots` 的 `POSTING_TREND` 返回 5 期，重复请求命中同一快照 #29）。
